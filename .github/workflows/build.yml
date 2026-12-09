@@ -190,7 +190,7 @@ jobs:
       - name: 写入 kmod 软件源地址
         working-directory: openwrt
         env:
-          CORE_URL: https://239239xyz.github.io/kmod
+          CORE_URL: https://kmod.198168.xyz
         run: |
           pv=$(sed -n 's/^KERNEL_PATCHVER:=//p' target/linux/airoha/Makefile)
           kv=$pv$(sed -n "s/^LINUX_VERSION-$pv = //p" "target/linux/generic/kernel-$pv")
