@@ -193,7 +193,6 @@ jobs:
                    miniupnpd luci-app-upnp \
                    frpc luci-app-frpc \
                    adguardhome luci-app-adguardhome \
-                   wifischedule luci-app-wifischedule luci-app-wifihistory \
                    banip luci-app-banip; do
             echo "CONFIG_PACKAGE_$p=y" >>.config
           done
