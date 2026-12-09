@@ -30,7 +30,7 @@ env:
   USERSPACE_REF: main
   CORE_REPO: 239239xyz/kmod
   CORE_PATH: snapshot/targets/airoha/an7581
-  CORE_URL: https://239239xyz.github.io/kmod
+  CORE_URL: https://kmod.198168.xyz
 
 jobs:
   check:
