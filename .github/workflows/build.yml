@@ -177,11 +177,28 @@ jobs:
             echo "未配置 PONWRT_APK_PRIVATE_KEY，跳过签名"
           fi
 
+      - name: 固定 vermagic（与 kmod 源保持一致）
+        working-directory: openwrt
+        run: bash "$GITHUB_WORKSPACE/scripts/fix-vermagic.sh" airoha
+
       - name: 生成 .config
         working-directory: openwrt
         env:
           TARGET: ${{ matrix.target }}
         run: bash "$GITHUB_WORKSPACE/scripts/configure.sh" "$TARGET"
+
+      - name: 写入 kmod 软件源地址
+        working-directory: openwrt
+        env:
+          CORE_URL: https://239239xyz.github.io/kmod
+        run: |
+          pv=$(sed -n 's/^KERNEL_PATCHVER:=//p' target/linux/airoha/Makefile)
+          kv=$pv$(sed -n "s/^LINUX_VERSION-$pv = //p" "target/linux/generic/kernel-$pv")
+          name="$kv~$(cat .vermagic)-r1"
+          mkdir -p files/etc/apk/repositories.d
+          echo "$CORE_URL/snapshot/targets/airoha/an7581/$name/packages.adb" \
+            > files/etc/apk/repositories.d/90-kmod.list
+          echo "kmod 源：$name"
 
       - name: 缓存下载目录
         uses: actions/cache@v4

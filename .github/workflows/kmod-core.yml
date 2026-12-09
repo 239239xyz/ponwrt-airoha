@@ -1,0 +1,249 @@
+name: KMOD 软件源
+
+# 只编内核 + 全部内核模块，过滤成白名单后推到 239239xyz/kmod（GitHub Pages）。
+# 关键：与 build.yml 用同一个上游提交、同一套 feeds、同一份 .vermagic，
+# 这样固件和这里编出来的 kmod 依赖版本号才一致，才能互装。
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 忽略「标签已存在」，强制重编
+        type: boolean
+        default: false
+  schedule:
+    - cron: "47 */6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kmod-core
+  cancel-in-progress: false
+
+env:
+  PONWRT_REPO: pbs05/ponwrt
+  PONWRT_REF: master
+  DRIVERS_REPO: pbs05/openwrt-pon-drivers
+  DRIVERS_REF: main
+  USERSPACE_REPO: naoki66/OpenWrt_ONU_CONFIG
+  USERSPACE_REF: main
+  CORE_REPO: 239239xyz/kmod
+  CORE_PATH: snapshot/targets/airoha/an7581
+  CORE_URL: https://239239xyz.github.io/kmod
+
+jobs:
+  check:
+    name: 检查上游
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.cmp.outputs.build }}
+      tag: ${{ steps.check.outputs.tag }}
+      ponwrt_sha: ${{ steps.check.outputs.ponwrt_sha }}
+      drivers_sha: ${{ steps.check.outputs.drivers_sha }}
+      userspace_sha: ${{ steps.check.outputs.userspace_sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 取上游三个提交
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force == true }}
+          TARGETS: an7581
+        run: bash scripts/check-upstream.sh
+
+      - name: 和 kmod 仓库的 state.json 比对
+        id: cmp
+        env:
+          TAG: ${{ steps.check.outputs.tag }}
+        run: |
+          set -euo pipefail
+          state=$(curl -fsSL "https://raw.githubusercontent.com/$CORE_REPO/main/state.json" || echo '{}')
+          last=$(jq -r '.tag // empty' <<<"$state")
+          echo "本次标签 $TAG / 已有 $last"
+          if [ "${{ inputs.force }}" = "true" ] || [ "$TAG" != "$last" ]; then
+            echo "build=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "build=false" >>"$GITHUB_OUTPUT"
+            echo "上游未变，跳过" >>"$GITHUB_STEP_SUMMARY"
+          fi
+
+  build:
+    name: 编译内核 + 全部 kmod
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: 检出本仓库
+        uses: actions/checkout@v4
+
+      - name: 清理磁盘
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /usr/local/share/boost
+          sudo apt-get clean
+          sudo mkdir -p /mnt/work && sudo chown "$USER" /mnt/work
+
+      - name: 安装依赖
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            asciidoc autoconf automake autopoint binutils bison build-essential \
+            bzip2 ccache clang cmake cpio curl device-tree-compiler flex gawk \
+            gettext git g++-multilib gcc-multilib gperf help2man intltool \
+            libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev \
+            libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev \
+            libtool libyaml-dev lld llvm ninja-build p7zip-full patch pkgconf \
+            python3 python3-docutils python3-pip python3-ply python3-pyelftools \
+            qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo \
+            uglifyjs unzip wget xmlto xxd zlib1g-dev zstd
+
+      - name: 拉取 PonWrt 源码
+        working-directory: /mnt/work
+        env:
+          SHA: ${{ needs.check.outputs.ponwrt_sha }}
+        run: |
+          git clone --filter=blob:none "https://github.com/$PONWRT_REPO.git" openwrt
+          cd openwrt
+          git checkout --quiet "$SHA"
+          test "$(git rev-parse HEAD)" = "$SHA"
+
+      - name: 切换 PON 用户态 feed
+        working-directory: /mnt/work/openwrt
+        run: |
+          sed -i "s|https://github.com/pbs05/openwrt-pon-userspace.git|https://github.com/${USERSPACE_REPO}.git|" \
+            feeds.conf.default
+          grep -q "github.com/${USERSPACE_REPO}.git" feeds.conf.default
+
+      - name: 更新并安装 feeds
+        working-directory: /mnt/work/openwrt
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: 锁定 PON 驱动 / 用户态提交
+        working-directory: /mnt/work/openwrt
+        env:
+          DRIVERS_SHA: ${{ needs.check.outputs.drivers_sha }}
+          USERSPACE_SHA: ${{ needs.check.outputs.userspace_sha }}
+        run: |
+          set -e
+          pin() {
+            local name="$1" sha="$2" dir="feeds/$1"
+            [ -n "$sha" ] || return 0
+            [ -d "$dir/.git" ] || return 0
+            git -C "$dir" checkout --quiet "$sha" && echo "feeds/$name -> $sha"
+          }
+          pin pon_drivers "$DRIVERS_SHA"
+          pin pon_userspace "$USERSPACE_SHA"
+
+      - name: 载入 APK 签名密钥
+        working-directory: /mnt/work/openwrt
+        env:
+          KEY: ${{ secrets.PONWRT_APK_PRIVATE_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "缺少 PONWRT_APK_PRIVATE_KEY，索引会不签名" >&2; exit 1; }
+          umask 077
+          printf '%s\n' "$KEY" > private-key.pem
+          openssl ec -in private-key.pem -pubout -out public-key.pem
+          echo "签名密钥已载入"
+
+      - name: 固定 vermagic（必须与固件构建一致）
+        working-directory: /mnt/work/openwrt
+        run: bash "$GITHUB_WORKSPACE/scripts/fix-vermagic.sh" airoha
+
+      - name: 生成 core 配置（同名设备 + ALL_KMODS）
+        working-directory: /mnt/work/openwrt
+        run: |
+          bash "$GITHUB_WORKSPACE/scripts/configure.sh" an7581
+          # 上游配置里成百上千行 kmod "is not set" 会压过 ALL_KMODS，先删掉
+          sed -i '/^# CONFIG_PACKAGE_kmod-.* is not set$/d' .config
+          printf 'CONFIG_ALL_KMODS=y\nCONFIG_DEVEL=y\nCONFIG_SIGN_EACH_PACKAGE=y\n' >>.config
+          make defconfig >/dev/null
+          n=$(grep -c '^CONFIG_PACKAGE_kmod-.*=[ym]$' .config || true)
+          echo "选中 kmod：$n 个"
+          [ "$n" -gt 500 ] || { echo "kmod 选得太少，ALL_KMODS 没生效" >&2; exit 1; }
+
+      - name: 缓存下载目录
+        uses: actions/cache@v4
+        with:
+          path: /mnt/work/openwrt/dl
+          key: core-dl-${{ needs.check.outputs.ponwrt_sha }}
+          restore-keys: core-dl-
+
+      - name: 预下载 + 编译
+        working-directory: /mnt/work/openwrt
+        run: |
+          make download -j"$(nproc)" || make download -j1 V=s
+          # 个别 kmod 编不过就跳过，不让整次失败（官方 buildbot 也这么做）
+          make -j"$(nproc)" IGNORE_ERRORS='n m' || make -j1 V=s IGNORE_ERRORS='n m'
+
+      - name: 过滤白名单并重签索引
+        working-directory: /mnt/work/openwrt
+        env:
+          CORE_PATH: ${{ env.CORE_PATH }}
+        run: |
+          pv=$(sed -n 's/^KERNEL_PATCHVER:=//p' target/linux/airoha/Makefile)
+          kv=$pv$(sed -n "s/^LINUX_VERSION-$pv = //p" "target/linux/generic/kernel-$pv")
+          name="$kv~$(cat .vermagic)-r1"
+          echo "NAME=$name" >>"$GITHUB_ENV"
+          src=bin/targets/airoha/an7581/packages
+          ls "$src" | grep -q -- "-$name\.apk$" || { echo "版本对不上，vermagic 没生效" >&2; exit 1; }
+          test -s "$src/packages.adb" || { echo "缺已签名索引" >&2; exit 1; }
+
+          APK=staging_dir/host/bin/apk \
+            bash "$GITHUB_WORKSPACE/scripts/kmod/select-kmods.sh" \
+                 "$src" "/mnt/work/out/$name" "$GITHUB_WORKSPACE/kmods.list" private-key.pem
+          cp bin/targets/airoha/an7581/*.buildinfo "/mnt/work/out/$name/" 2>/dev/null || true
+
+      - name: 验签自检（设备视角）
+        working-directory: /mnt/work/openwrt
+        run: |
+          set -euo pipefail
+          APK=staging_dir/host/bin/apk
+          rm -rf /tmp/vroot && mkdir -p /tmp/vroot
+          $APK --root /tmp/vroot --initdb add >/dev/null 2>&1 || true
+          echo "file:///mnt/work/out/$NAME/packages.adb" >/tmp/repo.list
+          out=$($APK --root /tmp/vroot --keys-dir "$GITHUB_WORKSPACE/files/etc/apk/keys" \
+                     --repositories-file /tmp/repo.list update 2>&1)
+          echo "$out"
+          grep -q "OK: .* distinct packages available" <<<"$out" \
+            || { echo "索引验签失败，推上去设备也装不了" >&2; exit 1; }
+
+      - name: 推到 kmod 仓库（Pages）
+        env:
+          DEPLOY_KEY: ${{ secrets.CORE_DEPLOY_KEY }}
+          TAG: ${{ needs.check.outputs.tag }}
+          PON: ${{ needs.check.outputs.ponwrt_sha }}
+        run: |
+          set -euo pipefail
+          eval "$(ssh-agent -s)" >/dev/null
+          ssh-add - <<<"$DEPLOY_KEY" 2>/dev/null
+          git clone -q --depth 1 "git@github.com:$CORE_REPO.git" /mnt/work/feed
+          cd /mnt/work/feed
+          mkdir -p "$CORE_PATH"
+          rm -rf "$CORE_PATH/$NAME"
+          cp -a "/mnt/work/out/$NAME" "$CORE_PATH/$NAME"
+          jq -n --arg t "$TAG" --arg p "$PON" --arg n "$NAME" \
+                --arg d "$(date -u +%FT%TZ)" \
+            '{tag:$t, ponwrt:$p, latest:$n, updated:$d}' >state.json
+          python3 scripts/index.py
+          # 单提交强推：二进制历史会把仓库撑大；各内核版本目录仍然保留
+          git checkout -q --orphan new
+          git add -A
+          git -c user.name=kmod-ci -c user.email=actions@github.com commit -qm "kmod $NAME（$TAG）"
+          git push -q -f origin new:main
+          echo "源地址：$CORE_URL/$CORE_PATH/$NAME/" >>"$GITHUB_STEP_SUMMARY"
+
+      - name: 失败时上传日志
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kmod-logs
+          path: /mnt/work/openwrt/logs
+          if-no-files-found: ignore
+          retention-days: 7
