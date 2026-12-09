@@ -228,9 +228,32 @@ jobs:
           mkdir -p "$CORE_PATH"
           rm -rf "$CORE_PATH/$NAME"
           cp -a "/mnt/work/out/$NAME" "$CORE_PATH/$NAME"
+          # 只保留最近 3 个内核版本目录：kmod 目录体积随包数固定（约 2 MB），
+          # 3 份也只占几 MB，但旧目录会一直堆积，这里主动清理。
+          KEEP_COUNT=${KEEP_COUNT:-3}
+          skip_prune=0
+          if [ -f state.json ] && command -v jq >/dev/null 2>&1; then
+            prev=$(jq -r '.keep[]? // empty' state.json 2>/dev/null || true)
+          else
+            prev=""
+            skip_prune=1
+            echo "::warning::读不到 state.json，跳过旧版本清理"
+          fi
+          keep=$(printf '%s\n%s\n' "$NAME" "$prev" | awk 'NF && !seen[$0]++' | head -n "$KEEP_COUNT")
+          echo "保留：$(tr '\n' ' ' <<<"$keep")"
+          if [ "$skip_prune" = 0 ] && [ -d "$CORE_PATH" ]; then
+            for d in "$CORE_PATH"/*/; do
+              [ -d "$d" ] || continue
+              dn=$(basename "$d")
+              if ! grep -qx "$dn" <<<"$keep"; then
+                echo "删除旧版本目录：$dn"
+                rm -rf "$d"
+              fi
+            done
+          fi
           jq -n --arg t "$TAG" --arg p "$PON" --arg n "$NAME" \
-                --arg d "$(date -u +%FT%TZ)" \
-            '{tag:$t, ponwrt:$p, latest:$n, updated:$d}' >state.json
+                --arg d "$(date -u +%FT%TZ)" --argjson k "$(jq -R . | jq -s . <<<"$keep")" \
+            '{tag:$t, ponwrt:$p, latest:$n, updated:$d, keep:$k}' >state.json
           python3 scripts/index.py
           # 单提交强推：二进制历史会把仓库撑大；各内核版本目录仍然保留
           git checkout -q --orphan new
