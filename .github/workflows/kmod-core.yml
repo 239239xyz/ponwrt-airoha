@@ -182,7 +182,7 @@ jobs:
           # 个别 kmod 编不过就跳过，不让整次失败（官方 buildbot 也这么做）
           make -j"$(nproc)" IGNORE_ERRORS='n m' || make -j1 V=s IGNORE_ERRORS='n m'
 
-      - name: 过滤白名单并重签索引
+      - name: 整理全量产物（全部 kmod，不筛选）
         working-directory: /mnt/work/openwrt
         env:
           CORE_PATH: ${{ env.CORE_PATH }}
@@ -193,12 +193,15 @@ jobs:
           echo "NAME=$name" >>"$GITHUB_ENV"
           src=bin/targets/airoha/an7581/packages
           ls "$src" | grep -q -- "-$name\.apk$" || { echo "版本对不上，vermagic 没生效" >&2; exit 1; }
-          test -s "$src/packages.adb" || { echo "缺已签名索引" >&2; exit 1; }
+          test -s "$src/packages.adb" || { echo "缺已签名索引；PONWRT_APK_PRIVATE_KEY 没生效？" >&2; exit 1; }
 
-          APK=staging_dir/host/bin/apk \
-            bash "$GITHUB_WORKSPACE/scripts/kmod/select-kmods.sh" \
-                 "$src" "/mnt/work/out/$name" "$GITHUB_WORKSPACE/kmods.list" private-key.pem
+          mkdir -p "/mnt/work/out/$name"
+          # 整个 packages 目录原样发布：索引和包是构建时一起签好的，不要再动
+          cp -a "$src/." "/mnt/work/out/$name/"
           cp bin/targets/airoha/an7581/*.buildinfo "/mnt/work/out/$name/" 2>/dev/null || true
+
+          n=$(ls "/mnt/work/out/$name"/*.apk | wc -l)
+          echo "发布 $n 个包，$(du -sh "/mnt/work/out/$name" | cut -f1)"
 
       - name: 验签自检（设备视角）
         working-directory: /mnt/work/openwrt

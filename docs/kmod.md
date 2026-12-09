@@ -12,7 +12,7 @@
 |---|---|
 | `.github/workflows/kmod-core.yml` | 每 6 小时检查上游；有变化就编内核 + `CONFIG_ALL_KMODS`，过滤白名单后推到 feed 仓库 |
 | `scripts/fix-vermagic.sh` | 把 vermagic 从「选了哪些包」改成「内核源码 + 补丁内容」的指纹 |
-| `scripts/kmod/select-kmods.sh` | 只保留 `kmods.list` 里的包（自动补依赖闭包），重建并签名索引 |
+| `scripts/kmod/select-kmods.sh` | 可选：只保留 `kmods.list` 里的包（自动补依赖闭包）并重签索引。**当前默认不筛选，全量发布** |
 | `kmods.list` | 白名单，一行一个包名，`#` 注释 |
 | `files/etc/apk/keys/kmod-core.pem` | 索引签名公钥（固件内置） |
 | `files/etc/uci-defaults/93-kmod-repo` | 首次启动删掉官方 `/targets/` 源 |
@@ -47,3 +47,25 @@ https://239239xyz.github.io/kmod/snapshot/targets/airoha/an7581/<内核版本~ve
 
 装包：`apk update && apk add kmod-tun`（白名单见 `kmods.list`；
 白名单外的包需要的话加进 `kmods.list` 重跑一次工作流）。
+
+## 发布策略：全量 + 保留 3 个版本
+
+默认发布构建产物里的**全部包**（1271 个，其中 1249 个 kmod），不做筛选：
+
+| 项 | 数值 |
+|---|---|
+| 单个版本压缩体积 | 约 **45 MiB**（1249 个 kmod）+ 8 MiB 非 kmod 包 |
+| 单个版本安装后 | 约 **110 MiB** |
+| 保留版本数 | **3**（在 `kmod-core.yml` 里用 `KEEP_COUNT` 调整） |
+| 3 个版本合计 | 约 **135 MiB**，GitHub Pages 上限 1 GB |
+
+推送时按 `state.json` 里的 `keep` 列表删掉更旧的目录；读不到 `state.json` 时跳过清理，不会误删。
+
+### 注意：全量索引包含 kernel / libc / base-files
+
+这些包也在同一份索引里，所以：
+
+- `apk add kmod-xxx` 没问题；
+- **不建议 `apk upgrade`** —— 它可能把 `kernel` 元包、`libc`、`base-files` 升到与当前固件不匹配的版本。
+
+只想收到白名单包时，把 `kmod-core.yml` 里「整理全量产物」换回 `select-kmods.sh` + `kmods.list` 即可。
