@@ -1,0 +1,10 @@
+# 构建产物与临时目录
+/ponwrt/
+/work/
+/dl/
+/release/
+release-notes.md
+
+# 本地令牌，别提交
+.token
+.target

@@ -1,0 +1,24 @@
+#!/bin/sh
+# PonWrt 云端构建默认值：
+#   - 时区 Asia/Shanghai（CST-8）
+#   - 国内/公共 NTP
+#   - LuCI 默认简体中文
+#   - Tailscale 开机自启（首次仍需 tailscale up 或网页里登录）
+# 这个文件会随 files/ 覆盖层打进固件，只在首次启动/升级时执行一次。
+
+uci -q batch <<'UCI'
+delete system.ntp.server
+add_list system.ntp.server='ntp.aliyun.com'
+add_list system.ntp.server='cn.pool.ntp.org'
+add_list system.ntp.server='time.cloudflare.com'
+set system.ntp.enabled='1'
+set system.@system[0].zonename='Asia/Shanghai'
+set system.@system[0].timezone='CST-8'
+set luci.main.lang='zh_cn'
+commit system
+commit luci
+UCI
+
+[ -x /etc/init.d/tailscale ] && /etc/init.d/tailscale enable
+
+exit 0
