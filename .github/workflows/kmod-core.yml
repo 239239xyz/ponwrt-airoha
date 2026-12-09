@@ -179,6 +179,10 @@ jobs:
           sed -i '/^# CONFIG_PACKAGE_kmod-.* is not set$/d' .config
           printf 'CONFIG_ALL_KMODS=y\nCONFIG_DEVEL=y\nCONFIG_SIGN_EACH_PACKAGE=y\n' >>.config
           # 要进软件源的用户态插件（官方 feed 里现成的）
+          # ONU 菜单（PON 管理界面）：固件的精简版必带，这里也编出来放进源
+          for p in luci-app-onu luci-i18n-onu-zh-cn luci-app-pon-status; do
+            echo "CONFIG_PACKAGE_$p=y" >>.config
+          done
           for p in tailscale luci-app-tailscale-ng \
                    mosdns luci-app-mosdns \
                    vlmcsd luci-app-vlmcsd \
