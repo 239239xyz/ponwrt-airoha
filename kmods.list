@@ -67,6 +67,11 @@ vlmcsd
 luci-app-vlmcsd
 luci-i18n-vlmcsd-zh-cn
 
+# ── ONU 菜单（PON 管理界面，与固件精简版一致）──────
+luci-app-onu
+luci-i18n-onu-zh-cn
+luci-app-pon-status
+
 # ── 插件：第一档常用工具 ──────────────────────────
 ttyd
 luci-app-ttyd
