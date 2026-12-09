@@ -55,3 +55,18 @@ kmod-sched-cake
 kmod-sched-connmark
 kmod-crypto-chacha20poly1305
 kmod-lib-crc16
+
+# ── 插件：Tailscale（第三方界面 + 官方二进制）──────────
+tailscale
+luci-app-tailscale-ng
+luci-i18n-tailscale-ng-zh-cn
+
+# ── 插件：MosDNS（DNS 分流/缓存）────────────────────
+mosdns
+luci-app-mosdns
+luci-i18n-mosdns-zh-cn
+
+# ── 插件：KMS（vlmcsd）─────────────────────────────
+vlmcsd
+luci-app-vlmcsd
+luci-i18n-vlmcsd-zh-cn
