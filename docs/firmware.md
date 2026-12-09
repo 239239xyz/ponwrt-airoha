@@ -15,11 +15,14 @@
 
 ## 二、镜像文件
 
-Release 里直接下载，不用解压，刷机只用这一个：
+Release 里直接下载，不用解压，刷机用这个：
 
 ```
-nokia_xg-040g-md-ubi-squashfs-sysupgrade.itb
+ponwrt-airoha-an7581-nokia_xg-040g-md-ubi-squashfs-sysupgrade.itb
 ```
+
+同一个 Release 里还有 `...-initramfs-recovery.itb`（恢复镜像，救砖用），
+文件名前缀会随变体不同，但 `-squashfs-sysupgrade.itb` 结尾的那个就是要刷的。
 
 `.itb` 是 U-Boot 能直接加载的 FIT 镜像，内含
 **gzip 压缩内核 + squashfs 根文件系统 + 设备树 + 校验元数据**，
@@ -29,7 +32,7 @@ U-Boot 的 Web 恢复界面和 LuCI 的「备份/刷机」都认它。
 
 | 文件 | 用途 |
 | --- | --- |
-| `nokia_xg-040g-md-ubi.manifest` | 该镜像的软件包清单 |
+| `ponwrt-airoha-an7581.manifest` | 该镜像的软件包清单 |
 | `an7581-profiles.json` | 设备 profile 与镜像映射 |
 | `an7581-*.buildinfo` | 源码 / 配置 / feeds 指纹 |
 | `sha256sums` | 校验和 |
@@ -67,7 +70,6 @@ U-Boot 的 Web 恢复界面和 LuCI 的「备份/刷机」都认它。
 | NTP | 阿里云 / `cn.pool.ntp.org` / Cloudflare |
 | 界面语言 | 简体中文 |
 | 主题 | Argon（该主题自带脚本会自动设为默认） |
-| Tailscale | 守护进程设为开机自启（未登录） |
 
 想改这些默认值，改仓库里的 `files/etc/uci-defaults/92-ponwrt-defaults`。
 已经跑过的设备不会重跑，要重新生效就恢复出厂或手动 `uci set`。
@@ -109,26 +111,8 @@ LAN 侧默认 `192.168.1.1/24` 自带 DHCP。
 | --- | --- |
 | Argon 主题 | 系统 → Argon 主题 |
 | **ONU 菜单**（顶级） | 状态 / 硬件身份 / 认证 / 上网 / IPTV / 语音 / 诊断 |
-| Tailscale | 网络 → Tailscale（NG 界面） |
-| DDNS 动态域名 | 服务 → 动态 DNS |
-| 局域网唤醒 | 网络 → 网络唤醒 |
-| 每设备流量统计 | 统计 → 流量监控 |
-| 网页终端 | 系统 → 终端 |
-| 改后台端口 / HTTPS | 系统 → Web 管理 |
-| SQM 限速降延迟 | 网络 → SQM QoS |
-| 单设备限速 | 网络 → Easy QoS |
-| ARP 绑定 | 网络 → ARP 绑定 |
-| 指定网关 | 网络 → 指定网关 |
-| 家长控制 | 服务 → 家长控制 |
-| NPU / PPE 状态 | 状态 → Airoha NPU |
-| 出厂分区 | 系统 → 出厂分区 |
-| U-Boot 恢复 | 系统 → U-Boot 恢复 |
-| 客户端列表 | 状态 → Net Clients |
-| 网络向导 | 网络 → 网络向导 |
-| smartdns | 服务 → SmartDNS |
-| UPnP | 服务 → UPnP |
 
-共 **205 个包**（上游 181 + 本项目调整 24），完整清单和模块清单见
+共 **184 个包**，完整清单和模块清单见
 [packages.md](packages.md)。
 
 ## 十、装额外软件
@@ -148,10 +132,8 @@ apk add luci-app-xxx
 
 - **没有 Wi-Fi**：硬件就没有，不用找无线设置
 - **没有 Docker**：256 MiB 闪存 + 无大容量存储，overlay 撑不住
-- **AdGuard Home 未装**：要装得先把 dnsmasq 挪到 5353，否则 DHCP 一起挂
-- **Tailscale 未登录**：第一次用 `tailscale up --authkey=...` 或网页里扫码
-- **家长控制是第三方 nft 改版**（v1.7.6），规则是重写的，未做真机验证
-- 没装 `luci-app-statistics`、`luci-app-wifischedule`（按需求删掉了）
+- **没有 Tailscale / DDNS / 流量统计等附加插件**：需要就去「系统 → 软件包」装
+- **装 DNS 过滤（如 AdGuard Home）要先把 dnsmasq 挪到 5353**，否则 DHCP 一起挂
 
 ## 十二、出问题
 

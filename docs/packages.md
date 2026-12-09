@@ -2,7 +2,7 @@
 
 由 `scripts/configure.sh an7581` 的 `.config` 整理（XG-040G-MD）。
 
-- 实际安装的软件包：**205 个**（上游 181 + 本仓库调整 24）
+- 实际安装的软件包：**184 个**（上游 182 − 2 + 4）
 - 以模块形式编译（`=m`，按需加载）：63 个
 - 配置开关（`CONFIG_PACKAGE_xxx=y` 但不是独立包）：26 个
 
@@ -10,30 +10,17 @@
 
 | 包 | 用途 |
 | --- | --- |
-| `luci-app-onu` | ONU 菜单：身份/认证/上网/IPTV/语音 |
-| `luci-app-pon-status` | 状态页 PON 卡片：光功率、端口速率 |
+| `luci-app-onu` | ONU 菜单：硬件身份/认证/上网/IPTV/语音/诊断 |
 | `luci-i18n-onu-zh-cn` | ONU 菜单中文翻译 |
-| `luci-app-airoha-npu` | NPU / PPE 硬件卸载状态 |
-| `luci-app-airoha-factory` | 出厂分区身份与校准数据 |
-| `luci-app-airoha-recovery` | U-Boot HTTP 恢复入口 |
-| `luci-app-clients` | 客户端列表与流量 |
-| `luci-app-device-gateway` | 按设备指定 IPv4 网关/DNS（第三方） |
-| `luci-app-parentcontrol` | 按时段控制上网（第三方） |
-| `luci-compat` | Lua 老界面支持（parentcontrol 用） |
-| `tailscale` | Tailscale VPN 本体 |
-| `luci-app-tailscale-ng` | Tailscale 新版管理界面（第三方） |
-| `luci-app-netwizard` | 网络向导（第三方） |
-| `smartdns` | 多上游并发 DNS 解析 |
-| `luci-app-smartdns` | smartdns 界面 |
+| `luci-app-pon-status` | 状态页 PON 卡片：光功率、端口速率 |
 | `zoneinfo-asia` | Asia/Shanghai 时区数据 |
-| `luci-app-ddns` | 动态域名 |
-| `luci-app-wol` | 局域网唤醒 |
-| `luci-app-nlbwmon` | 每设备流量统计 |
-| `luci-app-ttyd` | 网页终端 |
-| `luci-app-uhttpd` | 改后台端口 / HTTPS |
-| `luci-app-sqm` | 智能队列（cake） |
-| `luci-app-eqos` | 单设备限速 |
-| `luci-app-arpbind` | ARP 绑定 |
+
+## 相对上游去掉的
+
+| 包 | 原因 |
+| --- | --- |
+| `luci-app-pon` | 上游的 PON 页面，已被 ONU 菜单取代 |
+| `luci-app-upnp` | 精简版不要 |
 
 ## 按类别
 
@@ -83,29 +70,20 @@ kmod-udptunnel4                   kmod-udptunnel6
 kmod-wireguard
 ```
 
-### LuCI 界面（40）
+### LuCI 界面（21）
 
 ```
-luci-app-airoha-factory           luci-app-airoha-npu
-luci-app-airoha-recovery          luci-app-arpbind
-luci-app-clients                  luci-app-ddns
-luci-app-device-gateway           luci-app-eqos
-luci-app-firewall                 luci-app-netwizard
-luci-app-nlbwmon                  luci-app-onu
-luci-app-package-manager          luci-app-parentcontrol
-luci-app-pon-status               luci-app-smartdns
-luci-app-sqm                      luci-app-tailscale-ng
-luci-app-ttyd                     luci-app-uhttpd
-luci-app-upnp                     luci-app-wol
-luci-base                         luci-compat
-luci-i18n-base-zh-cn              luci-i18n-firewall-zh-cn
-luci-i18n-onu-zh-cn               luci-i18n-package-manager-zh-cn
-luci-i18n-pon-zh-cn               luci-lib-nixio_openssl
-luci-lib-uqr                      luci-light
-luci-mod-admin-full               luci-mod-network
-luci-mod-status                   luci-mod-system
-luci-proto-ipv6                   luci-proto-ppp
-luci-theme-argon                  luci-theme-bootstrap
+luci-app-firewall                 luci-app-onu
+luci-app-package-manager          luci-app-pon-status
+luci-base                         luci-i18n-base-zh-cn
+luci-i18n-firewall-zh-cn          luci-i18n-onu-zh-cn
+luci-i18n-package-manager-zh-cn   luci-i18n-pon-zh-cn
+luci-lib-nixio_openssl            luci-lib-uqr
+luci-light                        luci-mod-admin-full
+luci-mod-network                  luci-mod-status
+luci-mod-system                   luci-proto-ipv6
+luci-proto-ppp                    luci-theme-argon
+luci-theme-bootstrap
 ```
 
 ### 网络基础服务（15）
@@ -174,7 +152,7 @@ ucode-mod-math                    ucode-mod-ubus
 ucode-mod-uci                     ucode-mod-uloop
 ```
 
-### 其它（15）
+### 其它（13）
 
 ```
 apk-openssl                       ca-bundle
@@ -183,7 +161,6 @@ mount-utils                       rpcd-mod-file
 rpcd-mod-iwinfo                   rpcd-mod-luci
 rpcd-mod-rpcsys                   rpcd-mod-rrdns
 rpcd-mod-ucode                    shellsync
-smartdns                          tailscale
 zoneinfo-asia
 ```
 

@@ -18,8 +18,6 @@ DRIVERS_REPO="${DRIVERS_REPO:-pbs05/openwrt-pon-drivers}"
 DRIVERS_REF="${DRIVERS_REF:-main}"
 USERSPACE_REPO="${USERSPACE_REPO:-pbs05/openwrt-pon-userspace}"
 USERSPACE_REF="${USERSPACE_REF:-main}"
-AIROHA_FEED_REPO="${AIROHA_FEED_REPO:-naoki66/luci-app-airoha}"
-AIROHA_FEED_REF="${AIROHA_FEED_REF:-main}"
 
 : "${GH_TOKEN:?缺少 GH_TOKEN}"
 : "${GITHUB_REPOSITORY:?缺少 GITHUB_REPOSITORY}"
@@ -45,12 +43,11 @@ commit_sha() {
 ponwrt_sha=$(commit_sha "$PONWRT_REPO" "$PONWRT_REF")
 drivers_sha=$(commit_sha "$DRIVERS_REPO" "$DRIVERS_REF")
 userspace_sha=$(commit_sha "$USERSPACE_REPO" "$USERSPACE_REF")
-airoha_sha=$(commit_sha "$AIROHA_FEED_REPO" "$AIROHA_FEED_REF")
 
-# 第三方插件的固定提交也计入标签：改了 DEVICE_GATEWAY_REF 就会触发一次新构建
-extra_refs="${DEVICE_GATEWAY_REF:-} ${PARENTCONTROL_REF:-} ${NETWIZARD_REF:-} ${TAILSCALE_NG_REF:-}"
-tag="ponwrt-$(printf '%s\n%s\n%s\n%s\n%s\n' "$ponwrt_sha" "$drivers_sha" "$userspace_sha" \
-  "$airoha_sha" "$extra_refs" | sha256sum | cut -c1-8)"
+# 三个上游的提交哈希决定版本标签，任何一个变了就会触发新构建
+tag="ponwrt-$({
+  printf '%s\n' "$ponwrt_sha" "$drivers_sha" "$userspace_sha"
+} | sha256sum | cut -c1-8)"
 
 # 目标平台校验，避免手动触发时写错名字导致后面白跑一场
 raw_targets="${TARGETS:-an7581}"
@@ -83,7 +80,6 @@ emit targets_json "$targets_json"
 emit ponwrt_sha "$ponwrt_sha"
 emit drivers_sha "$drivers_sha"
 emit userspace_sha "$userspace_sha"
-emit airoha_sha "$airoha_sha"
 
 summary=$(cat <<EOF
 ### 上游检查
@@ -93,7 +89,6 @@ summary=$(cat <<EOF
 | $PONWRT_REPO | $PONWRT_REF | \`${ponwrt_sha:0:8}\` |
 | $DRIVERS_REPO | $DRIVERS_REF | \`${drivers_sha:0:8}\` |
 | $USERSPACE_REPO | $USERSPACE_REF | \`${userspace_sha:0:8}\` |
-| $AIROHA_FEED_REPO | $AIROHA_FEED_REF | \`${airoha_sha:0:8}\` |
 
 - 目标平台：\`$targets_json\`
 - 发布标签：\`$tag\`
