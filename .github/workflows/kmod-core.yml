@@ -262,6 +262,10 @@ jobs:
           set -euo pipefail
           eval "$(ssh-agent -s)" >/dev/null
           ssh-add - <<<"$DEPLOY_KEY" 2>/dev/null
+          # 没有 known_hosts 时 ssh 会卡在 yes/no 交互，直接失败
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          ssh-keyscan -t ed25519,rsa github.com >>~/.ssh/known_hosts 2>/dev/null || true
+          export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new"
           git clone -q --depth 1 "git@github.com:$CORE_REPO.git" /mnt/work/feed
           cd /mnt/work/feed
           mkdir -p "$CORE_PATH"
