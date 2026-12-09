@@ -2,7 +2,7 @@
 
 由 `scripts/configure.sh an7581` 的 `.config` 整理（XG-040G-MD）。
 
-- 实际安装的软件包：**202 个**（上游 181 + 本仓库调整 21）
+- 实际安装的软件包：**205 个**（上游 181 + 本仓库调整 24）
 - 以模块形式编译（`=m`，按需加载）：63 个
 - 配置开关（`CONFIG_PACKAGE_xxx=y` 但不是独立包）：26 个
 
@@ -21,7 +21,10 @@
 | `luci-app-parentcontrol` | 按时段控制上网（第三方） |
 | `luci-compat` | Lua 老界面支持（parentcontrol 用） |
 | `tailscale` | Tailscale VPN 本体 |
-| `luci-app-tailscale-community` | Tailscale 管理页 |
+| `luci-app-tailscale-ng` | Tailscale 新版管理界面（第三方） |
+| `luci-app-netwizard` | 网络向导（第三方） |
+| `smartdns` | 多上游并发 DNS 解析 |
+| `luci-app-smartdns` | smartdns 界面 |
 | `zoneinfo-asia` | Asia/Shanghai 时区数据 |
 | `luci-app-ddns` | 动态域名 |
 | `luci-app-wol` | 局域网唤醒 |
@@ -80,17 +83,18 @@ kmod-udptunnel4                   kmod-udptunnel6
 kmod-wireguard
 ```
 
-### LuCI 界面（38）
+### LuCI 界面（40）
 
 ```
 luci-app-airoha-factory           luci-app-airoha-npu
 luci-app-airoha-recovery          luci-app-arpbind
 luci-app-clients                  luci-app-ddns
 luci-app-device-gateway           luci-app-eqos
-luci-app-firewall                 luci-app-nlbwmon
-luci-app-onu                      luci-app-package-manager
-luci-app-parentcontrol            luci-app-pon-status
-luci-app-sqm                      luci-app-tailscale-community
+luci-app-firewall                 luci-app-netwizard
+luci-app-nlbwmon                  luci-app-onu
+luci-app-package-manager          luci-app-parentcontrol
+luci-app-pon-status               luci-app-smartdns
+luci-app-sqm                      luci-app-tailscale-ng
 luci-app-ttyd                     luci-app-uhttpd
 luci-app-upnp                     luci-app-wol
 luci-base                         luci-compat
@@ -170,7 +174,7 @@ ucode-mod-math                    ucode-mod-ubus
 ucode-mod-uci                     ucode-mod-uloop
 ```
 
-### 其它（14）
+### 其它（15）
 
 ```
 apk-openssl                       ca-bundle
@@ -179,7 +183,8 @@ mount-utils                       rpcd-mod-file
 rpcd-mod-iwinfo                   rpcd-mod-luci
 rpcd-mod-rpcsys                   rpcd-mod-rrdns
 rpcd-mod-ucode                    shellsync
-tailscale                         zoneinfo-asia
+smartdns                          tailscale
+zoneinfo-asia
 ```
 
 ## 模块形式（=m，63 个）

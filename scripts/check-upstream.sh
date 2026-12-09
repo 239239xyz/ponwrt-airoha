@@ -48,8 +48,9 @@ userspace_sha=$(commit_sha "$USERSPACE_REPO" "$USERSPACE_REF")
 airoha_sha=$(commit_sha "$AIROHA_FEED_REPO" "$AIROHA_FEED_REF")
 
 # 第三方插件的固定提交也计入标签：改了 DEVICE_GATEWAY_REF 就会触发一次新构建
-tag="ponwrt-$(printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$ponwrt_sha" "$drivers_sha" "$userspace_sha" \
-  "$airoha_sha" "${DEVICE_GATEWAY_REF:-}" "${PARENTCONTROL_REF:-}" | sha256sum | cut -c1-8)"
+extra_refs="${DEVICE_GATEWAY_REF:-} ${PARENTCONTROL_REF:-} ${NETWIZARD_REF:-} ${TAILSCALE_NG_REF:-}"
+tag="ponwrt-$(printf '%s\n%s\n%s\n%s\n%s\n' "$ponwrt_sha" "$drivers_sha" "$userspace_sha" \
+  "$airoha_sha" "$extra_refs" | sha256sum | cut -c1-8)"
 
 # 目标平台校验，避免手动触发时写错名字导致后面白跑一场
 raw_targets="${TARGETS:-an7581}"

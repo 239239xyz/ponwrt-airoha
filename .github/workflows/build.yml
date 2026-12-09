@@ -50,6 +50,10 @@ env:
   DEVICE_GATEWAY_REF: c593d0d4407dfa4505bf055afa01082ce1af682c
   PARENTCONTROL_REPO: AresDown/luci-app-parentcontrol
   PARENTCONTROL_REF: 210399ccb3806bf2d0886d5281be5fb39327b8a0
+  NETWIZARD_REPO: sirpdboy/luci-app-netwizard
+  NETWIZARD_REF: 7867a28e711269889ca1c999a0ce844c3adb45a0
+  TAILSCALE_NG_REPO: vad-b/luci-app-tailscale-ng
+  TAILSCALE_NG_REF: 8dd211149a10f3b3a9cf4e47825f8982d0602445
 
 jobs:
   check:

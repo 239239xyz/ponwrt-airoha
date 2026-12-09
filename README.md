@@ -50,7 +50,7 @@ configs/devices/an7583.config 设备范围（AN7583，默认沿用上游）
 configs/custom.config         附加软件包（argon / zoneinfo / tailscale）
 files/                        打进 rootfs 的覆盖层（默认值脚本）
 docs/firmware.md              固件说明书（刷入、登录、PON 校准、已知限制）
-docs/packages.md              固件里到底装了哪些包（202 个，自动导出）
+docs/packages.md              固件里到底装了哪些包（205 个，自动导出）
 tools/push.py                 从本机（github.com 直连不通时）推送到 GitHub
 ```
 
@@ -99,7 +99,7 @@ make -j"$(nproc)"
 | --- | --- |
 | **Argon 主题** | `luci-theme-argon`，首次启动自动设为默认主题，登录页背景/配色可在「系统 → Argon 主题」里调 |
 | **时区 Asia/Shanghai** | 装 `zoneinfo-asia`，并用 `files/etc/uci-defaults/92-ponwrt-defaults` 设 `zonename=Asia/Shanghai`、`timezone=CST-8`，NTP 默认阿里云 / 公共池 / Cloudflare |
-| **Tailscale** | `tailscale` + `luci-app-tailscale-community`，守护进程设成开机自启，`kmod-tun` 上游本来就带 |
+| **Tailscale** | `tailscale` 本体 + `luci-app-tailscale-ng` 新版界面（旧的社区版已移除），守护进程设为开机自启 |
 | **ONU 菜单** | PON 用户态栈换成 [naoki66 的 fork](https://github.com/naoki66/OpenWrt_ONU_CONFIG)：顶级「ONU」菜单取代 `luci-app-pon`，多出上网 / IPTV / 语音 / 硬件身份页，另加状态页 PON 卡片 |
 | **Airoha 专用页** | 加 [naoki66/luci-app-airoha](https://github.com/naoki66/luci-app-airoha) feed：NPU/PPE 状态、出厂分区、U-Boot 恢复、客户端列表 |
 
@@ -120,7 +120,7 @@ make -j"$(nproc)"
 
 UPnP 上游配置里本来就有（`luci-app-upnp`），不用另外加。
 
-完整清单（上游 181 个 + 本仓库调整 21 个 = 202 个，另 63 个模块）见 [`docs/packages.md`](docs/packages.md)。
+完整清单（上游 181 个 + 本仓库调整 24 个 = 205 个，另 63 个模块）见 [`docs/packages.md`](docs/packages.md)。
 
 **默认关掉、需要时在 `configs/custom.config` 里取消注释**的：
 
@@ -128,10 +128,17 @@ UPnP 上游配置里本来就有（`luci-app-upnp`），不用另外加。
 | --- | --- | --- |
 | `luci-app-samba4` | 插 USB 硬盘当简易 NAS | 约 30 MB，需插盘 |
 | `luci-app-adguardhome` | 全屋 DNS 去广告 + 家长控制 | 约 30 MB，**抢 53 端口**，要把 dnsmasq 挪到 5353 |
-| `luci-app-smartdns` | 只要 DNS 分流/缓存，不要广告界面 | 省资源，同样要处理 53 端口 |
 | `luci-app-aria2` / `luci-app-qbittorrent` | 把光猫当下载机 | 需 USB 存储，BT 对闪存磨损大 |
 | `luci-app-filebrowser-go` | 网页管理 USB 盘里的文件 | 约 15 MB |
 | `luci-app-zerotier` | 异地组网 | 与 Tailscale 功能重叠，二选一 |
+
+## DNS 加速
+
+装了 `smartdns`，默认监听 **6053**，由 dnsmasq 把上游转发过去，不动 53 端口，
+所以不会影响 DHCP。打开「服务 → SmartDNS」加几个上游（阿里 223.5.5.5、
+腾讯 119.29.29.29、Cloudflare 一类），并开「双栈 IP 优选」就能明显加快解析。
+
+要用它接管 53 端口，得先把 dnsmasq 的端口改成 5353，否则 DHCP 会一起挂。
 
 ## 小孩上网控制
 
@@ -166,7 +173,7 @@ tailscale status
 
 ## 第三方插件
 
-两个插件不在 ponwrt 的 feeds 里，构建时由
+四个插件不在 ponwrt 的 feeds 里，构建时由
 [`scripts/fetch-extras.sh`](scripts/fetch-extras.sh) 按固定提交取源码，
 放进 `package/` 后一起编译。
 
@@ -174,6 +181,8 @@ tailscale status
 | --- | --- | --- |
 | `luci-app-device-gateway` | [huladabang](https://github.com/huladabang/luci-app-device-gateway) | 按设备指定网关 / DNS（旁路由分流） |
 | `luci-app-parentcontrol` | [AresDown](https://github.com/AresDown/luci-app-parentcontrol) | 按时间段控制指定设备能否上网 |
+| `luci-app-netwizard` | [sirpdboy](https://github.com/sirpdboy/luci-app-netwizard) | 网络向导：改 LAN 地址、切模式前的引导页 |
+| `luci-app-tailscale-ng` | [vad-b](https://github.com/vad-b/luci-app-tailscale-ng) | Tailscale 新版管理界面（取代社区版） |
 
 ### 指定网关
 
