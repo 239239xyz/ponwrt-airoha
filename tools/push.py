@@ -22,7 +22,8 @@ import urllib.error
 import urllib.request
 
 API = "https://api.github.com"
-DEFAULT_REPO = "daoke123/ponwrt-airoha"
+DEFAULT_REPO = "239239xyz/ponwrt-airoha"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def default_repo() -> str:
@@ -33,7 +34,6 @@ def default_repo() -> str:
         if "/" in name:
             return name
     return DEFAULT_REPO
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = {".git", "openwrt", "ponwrt", "work", "dl", "release", "node_modules", "__pycache__"}
 SKIP_FILES = {"release-notes.md", ".token"}
 KEEP_DOTFILES = {".gitignore", ".gitattributes", ".editorconfig"}
