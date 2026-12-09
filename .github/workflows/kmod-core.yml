@@ -191,7 +191,10 @@ jobs:
                    luci-app-wol \
                    smartdns luci-app-smartdns \
                    miniupnpd luci-app-upnp \
-                   frpc luci-app-frpc; do
+                   frpc luci-app-frpc \
+                   adguardhome luci-app-adguardhome \
+                   wifischedule luci-app-wifischedule luci-app-wifihistory \
+                   banip luci-app-banip; do
             echo "CONFIG_PACKAGE_$p=y" >>.config
           done
           echo "CONFIG_LUCI_LANG_zh_Hans=y" >>.config
