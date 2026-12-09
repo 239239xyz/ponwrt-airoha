@@ -35,7 +35,7 @@ U-Boot Web 恢复和 LuCI 升级都认它。
 | 手动 | Actions → *PonWrt 云编译* → Run workflow，可勾选 `force` 强制重编，平台默认只有 `an7581` |
 | 推送 | 改动 `scripts/`、`configs/` 或工作流本身会跑一次（上游没变会自动跳过） |
 
-判定逻辑很简单：三个上游仓库最新提交算出一个 8 位哈希，标签已存在就不再编译。
+判定逻辑很简单：四个上游仓库的最新提交算出 8 位哈希当标签，标签已存在就不再编译。
 
 ## 目录结构
 
@@ -50,7 +50,7 @@ configs/devices/an7583.config 设备范围（AN7583，默认沿用上游）
 configs/custom.config         附加软件包（argon / zoneinfo / tailscale）
 files/                        打进 rootfs 的覆盖层（默认值脚本）
 docs/firmware.md              固件说明书（刷入、登录、PON 校准、已知限制）
-docs/packages.md              固件里到底装了哪些包（196 个，自动导出）
+docs/packages.md              固件里到底装了哪些包（202 个，自动导出）
 tools/push.py                 从本机（github.com 直连不通时）推送到 GitHub
 ```
 
@@ -100,6 +100,8 @@ make -j"$(nproc)"
 | **Argon 主题** | `luci-theme-argon`，首次启动自动设为默认主题，登录页背景/配色可在「系统 → Argon 主题」里调 |
 | **时区 Asia/Shanghai** | 装 `zoneinfo-asia`，并用 `files/etc/uci-defaults/92-ponwrt-defaults` 设 `zonename=Asia/Shanghai`、`timezone=CST-8`，NTP 默认阿里云 / 公共池 / Cloudflare |
 | **Tailscale** | `tailscale` + `luci-app-tailscale-community`，守护进程设成开机自启，`kmod-tun` 上游本来就带 |
+| **ONU 菜单** | PON 用户态栈换成 [naoki66 的 fork](https://github.com/naoki66/OpenWrt_ONU_CONFIG)：顶级「ONU」菜单取代 `luci-app-pon`，多出上网 / IPTV / 语音 / 硬件身份页，另加状态页 PON 卡片 |
+| **Airoha 专用页** | 加 [naoki66/luci-app-airoha](https://github.com/naoki66/luci-app-airoha) feed：NPU/PPE 状态、出厂分区、U-Boot 恢复、客户端列表 |
 
 另外默认开了一组「装了不占地、日常真用得上」的家庭网络插件（约 +8 MB）：
 
@@ -118,7 +120,7 @@ make -j"$(nproc)"
 
 UPnP 上游配置里本来就有（`luci-app-upnp`），不用另外加。
 
-完整清单（上游 182 个 + 本仓库新增 14 个 = 196 个，另 63 个模块）见 [`docs/packages.md`](docs/packages.md)。
+完整清单（上游 181 个 + 本仓库调整 21 个 = 202 个，另 63 个模块）见 [`docs/packages.md`](docs/packages.md)。
 
 **默认关掉、需要时在 `configs/custom.config` 里取消注释**的：
 

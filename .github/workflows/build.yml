@@ -38,8 +38,12 @@ env:
   PONWRT_REF: master
   DRIVERS_REPO: pbs05/openwrt-pon-drivers
   DRIVERS_REF: main
-  USERSPACE_REPO: pbs05/openwrt-pon-userspace
+  # PON 用户态栈改用 naoki66 的 fork（luci-app-onu 取代 luci-app-pon）
+  USERSPACE_REPO: naoki66/OpenWrt_ONU_CONFIG
   USERSPACE_REF: main
+  # Airoha 专用 LuCI 插件（NPU/PPE 状态、出厂分区、U-Boot 恢复、客户端列表）
+  AIROHA_FEED_REPO: naoki66/luci-app-airoha
+  AIROHA_FEED_REF: main
   KEEP_RELEASES: "3"
   # 不在 ponwrt feeds 里的第三方 LuCI 插件（scripts/fetch-extras.sh 取用）
   DEVICE_GATEWAY_REPO: huladabang/luci-app-device-gateway
@@ -58,6 +62,7 @@ jobs:
       ponwrt_sha: ${{ steps.check.outputs.ponwrt_sha }}
       drivers_sha: ${{ steps.check.outputs.drivers_sha }}
       userspace_sha: ${{ steps.check.outputs.userspace_sha }}
+      airoha_sha: ${{ steps.check.outputs.airoha_sha }}
     steps:
       - name: 检出本仓库
         uses: actions/checkout@v4
@@ -117,6 +122,24 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SHA"
           git log -1 --format='%H %ci %s'
 
+      - name: 切换 PON 用户态 feed
+        working-directory: openwrt
+        env:
+          PON_USERSPACE: ${{ env.USERSPACE_REPO }}
+          AIROHA_FEED: ${{ env.AIROHA_FEED_REPO }}
+        run: |
+          grep -q pon_userspace feeds.conf.default || {
+            echo "feeds.conf.default 里没有 pon_userspace"; exit 1; }
+          sed -i "s|https://github.com/pbs05/openwrt-pon-userspace.git|https://github.com/${PON_USERSPACE}.git|" \
+            feeds.conf.default
+          if ! grep -q "github.com/${PON_USERSPACE}.git" feeds.conf.default; then
+            echo "feed 地址替换失败"; grep pon_userspace feeds.conf.default; exit 1
+          fi
+          if ! grep -q "luci-app-airoha" feeds.conf.default; then
+            echo "src-git airoha https://github.com/${AIROHA_FEED}.git" >>feeds.conf.default
+          fi
+          grep -E "pon_userspace|luci-app-airoha" feeds.conf.default
+
       - name: 更新并安装 feeds
         working-directory: openwrt
         run: |
@@ -128,6 +151,7 @@ jobs:
         env:
           DRIVERS_SHA: ${{ needs.check.outputs.drivers_sha }}
           USERSPACE_SHA: ${{ needs.check.outputs.userspace_sha }}
+          AIROHA_SHA: ${{ needs.check.outputs.airoha_sha }}
         run: |
           set -e
           pin() {
@@ -142,6 +166,20 @@ jobs:
           }
           pin pon_drivers "$DRIVERS_SHA"
           pin pon_userspace "$USERSPACE_SHA"
+          pin airoha "$AIROHA_SHA"
+
+      - name: 修正 NPU 插件的 devmem 依赖
+        working-directory: openwrt
+        run: |
+          # 本固件 CONFIG_BUSYBOX_CUSTOM=y，busybox 走 CONFIG_* 那一族；
+          # 插件同时声明了 DEFAULT_* 家族，导致包在 Kconfig 里永远不可选。
+          mk="feeds/airoha/luci-app-airoha-npu/Makefile"
+          [ -f "$mk" ] || { echo "没有找到 $mk"; exit 1; }
+          sed -i '/^[[:space:]]*+@BUSYBOX_DEFAULT_DEVMEM/d' "$mk"
+          if grep -qE '^[[:space:]]*\+@BUSYBOX_DEFAULT_DEVMEM' "$mk"; then
+            echo "依赖修正失败"; grep -n 'DEVMEM' "$mk" | tail -3; exit 1
+          fi
+          grep -n 'BUSYBOX_CONFIG_DEVMEM' "$mk"
 
       - name: 叠加 files/ 覆盖层
         run: |
@@ -253,6 +291,7 @@ jobs:
           PONWRT_SHA: ${{ needs.check.outputs.ponwrt_sha }}
           DRIVERS_SHA: ${{ needs.check.outputs.drivers_sha }}
           USERSPACE_SHA: ${{ needs.check.outputs.userspace_sha }}
+          AIROHA_SHA: ${{ needs.check.outputs.airoha_sha }}
           TARGETS: ${{ needs.check.outputs.targets_json }}
           BUILD_REPO: ${{ github.repository }}
         run: |
