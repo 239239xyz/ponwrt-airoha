@@ -290,8 +290,9 @@ jobs:
               fi
             done
           fi
+          keep_json=$(printf '%s\n' "$keep" | jq -R . | jq -s .)
           jq -n --arg t "$TAG" --arg p "$PON" --arg n "$NAME" \
-                --arg d "$(date -u +%FT%TZ)" --argjson k "$(jq -R . | jq -s . <<<"$keep")" \
+                --arg d "$(date -u +%FT%TZ)" --argjson k "$keep_json" \
             '{tag:$t, ponwrt:$p, latest:$n, updated:$d, keep:$k}' >state.json
           python3 scripts/index.py
           # 单提交强推：二进制历史会把仓库撑大；各内核版本目录仍然保留
