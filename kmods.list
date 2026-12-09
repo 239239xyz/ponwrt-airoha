@@ -95,3 +95,19 @@ luci-i18n-upnp-zh-cn
 frpc
 luci-app-frpc
 luci-i18n-frpc-zh-cn
+
+# ── 上网管控 ──────────────────────────────────────
+adguardhome
+luci-app-adguardhome
+luci-i18n-adguardhome-zh-cn
+
+wifischedule
+luci-app-wifischedule
+luci-i18n-wifischedule-zh-cn
+
+luci-app-wifihistory
+luci-i18n-wifihistory-zh-cn
+
+banip
+luci-app-banip
+luci-i18n-banip-zh-cn
