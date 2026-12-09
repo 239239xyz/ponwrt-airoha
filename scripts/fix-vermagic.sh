@@ -16,7 +16,7 @@ BOARD=${1:-$(sed -n 's/^CONFIG_TARGET_BOARD="\(.*\)"$/\1/p' .config | head -1)}
 pv=$(sed -n 's/^KERNEL_PATCHVER:=//p' "target/linux/$BOARD/Makefile")
 [ -n "$pv" ] || { echo "读不到 KERNEL_PATCHVER" >&2; exit 1; }
 patchver=$(sed -n "s/^LINUX_VERSION-$pv = \.//p" "target/linux/generic/kernel-$pv")
-kv=$pv$patchver
+kv="$pv.$patchver"
 
 # 2. 内核源码 tarball 的 hash（上游改了内核版本就换一个）
 khash=$(sed -n "s/^LINUX_KERNEL_HASH-$pv\.[0-9]* = //p" "target/linux/generic/kernel-$pv" | head -1)

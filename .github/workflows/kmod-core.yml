@@ -203,19 +203,55 @@ jobs:
           n=$(ls "/mnt/work/out/$name"/*.apk | wc -l)
           echo "发布 $n 个包，$(du -sh "/mnt/work/out/$name" | cut -f1)"
 
+          # 用本仓库私钥重签一次索引：不依赖构建系统是否识别到密钥，
+          # 保证设备的 /etc/apk/keys/kmod-core.pem 能验过。
+          APK_ABS="$PWD/staging_dir/host/bin/apk"
+          KEY_ABS="$PWD/private-key.pem"
+          set +e
+          ( cd "/mnt/work/out/$name" && "$APK_ABS" mkndx \
+              -o packages.adb --allow-untrusted --sign-key "$KEY_ABS" ./*.apk )
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then
+            echo "已用本仓库私钥重签索引"
+          else
+            echo "::warning::mkndx 重签失败（$rc），沿用构建产物的签名"
+          fi
+
       - name: 验签自检（设备视角）
         working-directory: /mnt/work/openwrt
         run: |
-          set -euo pipefail
+          # 用 apk verify 直接验索引签名：不需要建数据库，输出也不会被吞掉
           APK=staging_dir/host/bin/apk
-          rm -rf /tmp/vroot && mkdir -p /tmp/vroot
-          $APK --root /tmp/vroot --initdb add >/dev/null 2>&1 || true
-          echo "file:///mnt/work/out/$NAME/packages.adb" >/tmp/repo.list
-          out=$($APK --root /tmp/vroot --keys-dir "$GITHUB_WORKSPACE/files/etc/apk/keys" \
-                     --repositories-file /tmp/repo.list update 2>&1)
-          echo "$out"
-          grep -q "OK: .* distinct packages available" <<<"$out" \
-            || { echo "索引验签失败，推上去设备也装不了" >&2; exit 1; }
+          keys="$GITHUB_WORKSPACE/files/etc/apk/keys"
+          echo "公钥：" && ls -l "$keys"
+          echo "索引：" && ls -l "/mnt/work/out/$NAME/packages.adb"
+          set +e
+          "$APK" verify --keys-dir "$keys" "/mnt/work/out/$NAME/packages.adb" 2>&1 | tee /tmp/verify.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "apk verify 退出码：$rc"
+          if [ "$rc" -ne 0 ] || ! grep -q "OK" /tmp/verify.txt; then
+            echo "::error::索引验签失败，推上去设备会 UNTRUSTED"
+            # 兜底：跑一遍 update，把更详细的原因打进日志
+            "$APK" --root /tmp/vroot2 --initdb add >/dev/null 2>&1 || true
+            echo "file:///mnt/work/out/$NAME/packages.adb" >/tmp/repo.list
+            "$APK" --root /tmp/vroot2 --keys-dir "$keys" \
+                   --arch aarch64_cortex-a53 \
+                   --repositories-file /tmp/repo.list update 2>&1 || true
+            exit 1
+          fi
+
+      - name: 上传本次产物（失败时也能拿来重推）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kmod-${{ env.NAME }}
+          path: |
+            /mnt/work/out/${{ env.NAME }}
+            /mnt/work/openwrt/.vermagic
+          retention-days: 3
+          if-no-files-found: warn
 
       - name: 推到 kmod 仓库（Pages）
         env:
