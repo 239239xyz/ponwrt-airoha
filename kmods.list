@@ -1,0 +1,57 @@
+# 想发布到 GitHub Pages 的 kmod 白名单（一行一个，# 后是注释）
+# 依赖闭包会自动补齐，不用手写 kmod-xxx 依赖的那个 kmod-yyy。
+# 不在这里的包不会出现在页面上；全量仍在 Release 的 tarball 里。
+
+# ── 隧道 / VPN ─────────────────────────────
+kmod-tun
+kmod-wireguard
+kmod-gre
+kmod-bonding
+
+# ── 虚拟接口 / 容器 ─────────────────────────
+kmod-veth
+kmod-macvlan
+kmod-ifb
+kmod-dummy
+kmod-br-netfilter
+
+# ── 防火墙 / 透明代理 ───────────────────────
+kmod-nft-core
+kmod-nft-nat
+kmod-nft-tproxy
+kmod-nf-tproxy
+kmod-nf-conntrack
+kmod-nf-nat
+kmod-nf-ipt
+kmod-ipt-core
+kmod-ipt-nat
+kmod-ipt-ipset
+kmod-ip6tables
+
+# ── USB 网卡 / 4G / 串口 ────────────────────
+kmod-usb-net-rtl8152
+kmod-usb-net-cdc-ether
+kmod-usb-net-asix
+kmod-usb-serial-option
+kmod-usb-serial-ch341
+kmod-usb-printer
+
+# ── 存储 ───────────────────────────────────
+kmod-usb-storage
+kmod-fs-ext4
+kmod-fs-vfat
+kmod-fs-exfat
+kmod-nls-utf8
+
+# ── 拨号（PPPoE / L2TP）─────────────────────
+kmod-ppp
+kmod-ppp-synctty
+kmod-pppoe
+kmod-pppol2tp
+
+# ── 流控 / 加密 ─────────────────────────────
+kmod-sched-core
+kmod-sched-cake
+kmod-sched-connmark
+kmod-crypto-chacha20poly1305
+kmod-lib-crc16

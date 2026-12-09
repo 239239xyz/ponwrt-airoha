@@ -1,0 +1,8 @@
+#!/bin/sh
+# 首次启动：去掉官方 target 源。
+# 官方 airoha 目标的 kmod 是用别的 vermagic 编的，装了也加载不了；
+# 本仓库的源在 /etc/apk/repositories.d/90-kmod.list（由构建时写入具体内核版本）。
+for f in /etc/apk/repositories.d/distfeeds.list /etc/opkg/distfeeds.conf; do
+	[ -f "$f" ] && sed -i '\#/targets/#d' "$f"
+done
+exit 0
