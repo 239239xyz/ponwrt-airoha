@@ -96,17 +96,12 @@ frpc
 luci-app-frpc
 luci-i18n-frpc-zh-cn
 
-# ── 上网管控 ──────────────────────────────────────
+# ── 上网管控（本机无 WiFi，不含 wifischedule/wifihistory）──
 adguardhome
 luci-app-adguardhome
 luci-i18n-adguardhome-zh-cn
 
-wifischedule
-luci-app-wifischedule
-luci-i18n-wifischedule-zh-cn
 
-luci-app-wifihistory
-luci-i18n-wifihistory-zh-cn
 
 banip
 luci-app-banip
