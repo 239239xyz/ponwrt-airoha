@@ -11,6 +11,16 @@ import re
 import sys
 
 
+# 由固件提供、不允许出现在源里的包
+DENY = {
+    "kernel", "libc", "base-files", "libgcc1", "libpthread", "librt",
+    "libatomic1", "libxtables12", "procd", "procd-ujail", "ubus", "ubox",
+    "mtd", "nand-utils", "ubi-utils", "fstools", "block-mount", "dropbear",
+    "fwtool", "fitblk", "uboot-envtools", "autocore", "luci-base",
+    "luci-mod-admin-full", "luci-theme-argon",
+}
+
+
 def parse(dump):
     names, deps, provides = set(), {}, {}
     cur, section = None, None
@@ -60,6 +70,8 @@ def main():
     while stack:
         n = stack.pop()
         n = provides.get(n, n)          # 允许白名单写 Provides 名
+        if n in DENY:
+            continue
         if n not in names:
             if n not in missing:
                 missing.append(n)
@@ -68,10 +80,10 @@ def main():
             continue
         seen.add(n)
         for d in deps.get(n, []):
-            # 只跟随 kmod-* 依赖：kernel / libc / base-files 这些
-            # 由设备上已装的系统包满足，绝不能进索引（否则 apk upgrade 会动内核）
+            # 跟随所有依赖，但系统包（kernel/libc/base-files…）由固件提供，
+            # 绝不能进索引，否则 apk upgrade 会把系统换掉
             real = provides.get(d, d)
-            if real.startswith("kmod-") and real in names and real not in seen:
+            if real in names and real not in DENY and real not in seen:
                 stack.append(real)
 
     for n in sorted(seen):
