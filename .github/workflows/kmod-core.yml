@@ -150,6 +150,9 @@ jobs:
             https://github.com/vad-b/luci-app-tailscale-ng.git package/extra/luci-app-tailscale-ng
           git clone -q --depth 1 --branch v5.3.4-r15 \
             https://github.com/sbwml/luci-app-mosdns.git package/extra/luci-app-mosdns
+          # 官方 feed 里也有 mosdns（5.3.3），与第三方 5.3.4 同名会重复定义
+          ./scripts/feeds uninstall mosdns >/dev/null 2>&1 || true
+          rm -rf feeds/packages/net/mosdns package/feeds/packages/mosdns
           echo "第三方包目录："
           find package/extra -maxdepth 2 -name Makefile -printf '  %h\n'
 
