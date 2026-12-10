@@ -153,6 +153,14 @@ jobs:
           # 官方 feed 里也有 mosdns（5.3.3），与第三方 5.3.4 同名会重复定义
           ./scripts/feeds uninstall mosdns >/dev/null 2>&1 || true
           rm -rf feeds/packages/net/mosdns package/feeds/packages/mosdns
+
+          # CUPS 打印：官方 feed 只有 cups 后端，前端在第三方仓库（含 cups/cups-bjnp/cups-dymo）
+          git clone -q --depth 1 https://github.com/sirpdboy/luci-app-cupsd.git \
+            package/extra/luci-app-cupsd
+          git -C package/extra/luci-app-cupsd checkout -q fab32a497a16
+          # 官方 feed 的 cups 与第三方同名（2.3.3 vs 2.3.3op2），用第三方的
+          ./scripts/feeds uninstall cups >/dev/null 2>&1 || true
+          rm -rf feeds/packages/utils/cups package/feeds/packages/cups
           echo "第三方包目录："
           find package/extra -maxdepth 2 -name Makefile -printf '  %h\n'
 
@@ -193,7 +201,12 @@ jobs:
                    miniupnpd luci-app-upnp \
                    frpc luci-app-frpc \
                    adguardhome luci-app-adguardhome \
-                   banip luci-app-banip; do
+                   banip luci-app-banip \
+                   luci-app-samba4 \
+                   zerotier luci-app-zerotier \
+                   rtp2httpd luci-app-rtp2httpd \
+                   luci-proto-wireguard \
+                   luci-app-cupsd; do
             echo "CONFIG_PACKAGE_$p=y" >>.config
           done
           echo "CONFIG_LUCI_LANG_zh_Hans=y" >>.config
