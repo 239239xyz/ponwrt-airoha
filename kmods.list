@@ -106,3 +106,22 @@ luci-i18n-adguardhome-zh-cn
 banip
 luci-app-banip
 luci-i18n-banip-zh-cn
+
+# ── 共享 / 打印 / VPN / 组网 / IPTV ────────────────
+samba4
+luci-app-samba4
+luci-i18n-samba4-zh-cn
+
+cups
+luci-app-cupsd
+
+zerotier
+luci-app-zerotier
+luci-i18n-zerotier-zh-cn
+
+luci-proto-wireguard
+wireguard-tools
+
+rtp2httpd
+luci-app-rtp2httpd
+luci-i18n-rtp2httpd-zh-cn
