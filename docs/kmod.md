@@ -1,71 +1,133 @@
-# kmod 软件源（内核模块）
+# kmod 软件源说明
 
-固件里的官方 target 源在本机型上是没用的：那里 `airoha` 的 kmod 由官方配置编译，
-内核包版本（`6.18.x~<vermagic>-r1`）和我们的固件对不上，`apk add` 必然失败。
-
-所以我们自己编一套：**同一份上游提交、同一套 feeds、同一份 `.vermagic`**，
-编出来的 kmod 依赖版本与固件完全一致，可以直接装。
-
-## 组成
-
-| 文件 | 作用 |
-|---|---|
-| `.github/workflows/kmod-core.yml` | 每 6 小时检查上游；有变化就编内核 + `CONFIG_ALL_KMODS`，过滤白名单后推到 feed 仓库 |
-| `scripts/fix-vermagic.sh` | 把 vermagic 从「选了哪些包」改成「内核源码 + 补丁内容」的指纹 |
-| `scripts/kmod/select-kmods.sh` | 可选：只保留 `kmods.list` 里的包（自动补依赖闭包）并重签索引。**当前默认不筛选，全量发布** |
-| `kmods.list` | 白名单，一行一个包名，`#` 注释 |
-| `files/etc/apk/keys/kmod-core.pem` | 索引签名公钥（固件内置） |
-| `files/etc/uci-defaults/93-kmod-repo` | 首次启动删掉官方 `/targets/` 源 |
-
-## 为什么必须两边都固定 vermagic
-
-OpenWrt 默认按 `.config` 里所有 `=y/=m` 算 md5 当 `kernel` 包版本，
-固件和 core 的 `.config` 天然不同，版本号就对不上。
-`fix-vermagic.sh` 把 `.vermagic` 换成
+给这套固件用的**内核模块 + 插件源**，GitHub Pages 发布，带签名索引。
 
 ```
-md5( 内核 tarball hash + target/linux/airoha 与 generic 补丁内容 hash )
+浏览：https://kmod.198168.xyz/
+索引：https://kmod.198168.xyz/state.json
 ```
 
-两份构建都用它，版本号才一致；补丁一变，目录名也跟着变，不会混。
+固件里已内置源地址（`/etc/apk/repositories.d/90-kmod.list`），刷好机直接：
 
-## 签名
-
-- 私钥：仓库 secret `PONWRT_APK_PRIVATE_KEY`（EC P-256）
-- 公钥：`files/etc/apk/keys/kmod-core.pem`，随固件下发
-- 推送 kmod 仓库用部署密钥，私钥在 secret `CORE_DEPLOY_KEY`
-- 构建末尾会做一次「设备视角」验签：`apk --keys-dir … update` 必须输出 `OK: N distinct packages available`，
-  否则直接失败，不推送。
-
-## 源地址
-
-固件构建时写入 `/etc/apk/repositories.d/90-kmod.list`：
-
-```
-https://239239xyz.github.io/kmod/snapshot/targets/airoha/an7581/<内核版本~vermagic-r1>/packages.adb
+```sh
+apk update
+apk add kmod-tun
+apk add luci-app-tailscale-ng
 ```
 
-装包：`apk update && apk add kmod-tun`（白名单见 `kmods.list`；
-白名单外的包需要的话加进 `kmods.list` 重跑一次工作流）。
+## 一、为什么需要它
 
-## 发布策略：全量 + 保留 3 个版本
+OpenWrt 的 kmod 在 **apk 层**被绑到精确的内核版本上：
 
-默认发布构建产物里的**全部包**（1271 个，其中 1249 个 kmod），不做筛选：
+```make
+# include/kernel.mk
+EXTRA_DEPENDS := kernel (==$(LINUX_VERSION)~$(LINUX_VERMAGIC)-r1)
+```
+
+而 `LINUX_VERMAGIC` 默认是「`.config` 里所有 `=y/=m` 排序后的 md5」——固件和 kmod
+两份配置天然不同，版本号就对不上，装不进去。官方源里的 airoha kmod 更是另一个 kernel，
+更装不上。
+
+本项目的做法：把 vermagic 改成
+
+```
+md5( 内核 tarball 的 hash + target/linux/{airoha,generic} 全部文件内容的 hash )
+```
+
+只与「内核源码 + 板级补丁」有关。固件和 kmod 两条流水线都用它，版本号就一致了；
+补丁一变，目录名跟着变，新旧 kmod 不会混在一起。
+
+## 二、发布内容
+
+发布清单是 `kmods.list`，**100 条**，按功能分组：
+
+| 组 | 数量 | 内容 |
+|---|---|---|
+| 内核模块 | 40 | 隧道/VPN、虚拟接口、nftables、USB、存储、拨号、流控 |
+| ONU 菜单 | 3 | `luci-app-onu`、中文、`luci-app-pon-status` |
+| 组网 / 远程 | 14 | Tailscale、ZeroTier、WireGuard、frpc、ttyd |
+| DNS | 12 | MosDNS、SmartDNS、AdGuardHome、DDNS |
+| 网络工具 | 10 | UPnP、WOL、natmapt、banip |
+| 共享 / 存储 / 打印 | 11 | Samba4、dufs、hd-idle、p910nd |
+| IPTV / 授权 | 6 | rtp2httpd、vlmcsd |
+| 主题 | 3 | maofan 主题 + 设置面板 + 数据包 |
+
+实际发布的包会更多：脚本会**自动补齐依赖闭包**（比如 `luci-app-samba4` 会带出
+`samba4-server` 和它的库）。
+
+**系统包强制排除**：`kernel`、`libc`、`base-files`、`libgcc1`、`libpthread`、`librt`、
+`libatomic1`、`libxtables12`、`luci-base` 等由固件提供，索引里一旦出现就构建失败——
+这是为了避免 `apk upgrade` 把内核/基础库换掉。
+
+## 三、目录与体积
+
+```
+snapshot/targets/airoha/an7581/<内核版本~vermagic-r1>/
+├── packages.adb     已签名索引（apk 认这个）
+├── index.json       包名→版本
+├── index.html       包列表页（带搜索）
+├── *.buildinfo      构建配置 / feeds 版本
+└── *.apk            包本体
+state.json           最新目录、上游提交、保留列表
+CNAME                自定义域名
+scripts/index.py     生成首页与版本页
+```
 
 | 项 | 数值 |
 |---|---|
-| 单个版本压缩体积 | 约 **45 MiB**（1249 个 kmod）+ 8 MiB 非 kmod 包 |
-| 单个版本安装后 | 约 **110 MiB** |
-| 保留版本数 | **3**（在 `kmod-core.yml` 里用 `KEEP_COUNT` 调整） |
-| 3 个版本合计 | 约 **135 MiB**，GitHub Pages 上限 1 GB |
+| 单个版本 | 约 40–50 MB（含插件） |
+| 安装后 | 约 110 MB（全部 kmod 时） |
+| 保留版本 | **最近 3 个**，第 4 个出现时自动删最旧 |
+| Pages 上限 | 1 GB / 100 GB 月流量 |
 
-推送时按 `state.json` 里的 `keep` 列表删掉更旧的目录；读不到 `state.json` 时跳过清理，不会误删。
+保留 3 个是为了照顾“刷了上一版固件”的机器：目录名里的 `~vermagic` 必须与固件内核一致。
 
-### 注意：全量索引包含 kernel / libc / base-files
+## 四、签名
 
-这些包也在同一份索引里，所以：
+- 私钥：仓库 secret `PONWRT_APK_PRIVATE_KEY`（EC P-256）
+- 公钥：`files/etc/apk/keys/kmod-core.pem`，随固件下发
+- 推送 kmod 仓库用部署密钥（secret `CORE_DEPLOY_KEY`）
+- **推送前自检**：`apk verify --keys-dir … packages.adb` 必须是 `OK`，否则构建失败、不推送
 
-- `apk add kmod-xxx` 没问题；
-- **不建议 `apk upgrade`** —— 它可能把 `kernel` 元包、`libc`、`base-files` 升到与当前固件不匹配的版本。
+## 五、第三方包
 
-只想收到白名单包时，把 `kmod-core.yml` 里「整理全量产物」换回 `select-kmods.sh` + `kmods.list` 即可。
+官方 feed 里没有的三个来源（都锁了提交，不会跟着上游 main 跑）：
+
+| 包 | 来源 | 锁定 |
+|---|---|---|
+| `luci-app-tailscale-ng` | `vad-b/luci-app-tailscale-ng` | `v0.1.3` |
+| `luci-app-mosdns` + `mosdns` | `sbwml/luci-app-mosdns` | `v5.3.4-r15` |
+| `natmapt` + `luci-app-natmapt` | `muink/openwrt-natmapt`、`muink/luci-app-natmapt` | `ea551ff7` / `1b023f9b` |
+| `luci-theme-maofan` 等 | `huladabang/luci-theme-maofan` | `938b93a5` |
+
+`mosdns` 有个坑：官方 feed 里是 5.3.3，与第三方的 5.3.4 同名会重复定义，构建时会把
+feed 的那份删掉。
+
+## 六、怎么更新
+
+**加/去一个包**
+
+1. 改 `kmods.list`（加包名，或整段删掉）；
+2. 如果它在官方 feed 里，还要在工作流「生成 core 配置」那一步的 `for p in …` 里加
+   `CONFIG_PACKAGE_<包名>=y`（否则不会被编译）；
+3. 跑一次 `KMOD 软件源` 工作流，勾 **force**。
+
+**为什么必须勾 force**
+
+`state.json` 里记录了上次构建的标签（三个上游提交的哈希）。上游没变时 workflow 会直接跳过，
+所以要手动勾 `force` 强制重编。
+
+**产物怎么验证**
+
+构建结束看这几处：`apk verify` 是否 OK、索引条数是否等于包数、系统包检查是否通过、
+推送后 `https://kmod.198168.xyz/state.json` 是否更新。
+
+## 七、常见问题
+
+| 现象 | 原因 |
+|---|---|
+| `kernel` 版本不符 / 依赖无法满足 | 固件内核与目录名里的 `~vermagic` 不一致：两边不是同一次上游提交 |
+| `apk add` 找不到包 | 不在白名单里，或者旧版本目录已被清理 |
+| `UNTRUSTED signature` | 固件缺 `/etc/apk/keys/kmod-core.pem`，或索引来自别的密钥 |
+| 装了插件没入口 | 缺 `luci-i18n-*` 或 `luci-compat`，看 `apk info` 确认依赖 |
+| 想装白名单外的包 | 加进 `kmods.list` 重跑；临时用也可以从 Release 的完整 tarball 里取 |
