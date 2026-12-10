@@ -140,9 +140,6 @@ luci-app-samba4
 luci-i18n-samba4-zh-cn
 
 # 文件服务（Rust 写的轻量 HTTP 文件服务器）
-dufs
-luci-app-dufs
-luci-i18n-dufs-zh-cn
 
 # 硬盘休眠
 hd-idle
