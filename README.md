@@ -75,7 +75,7 @@ scripts/
   configure.sh       合并配置
   fix-vermagic.sh    固定 vermagic（固件与 kmod 共用）
   kmod/              白名单筛选、依赖闭包
-kmods.list           软件源发布白名单（100 条，按功能分组）
+kmods.list           软件源发布白名单（90 条，按功能分组）
 files/               打进 rootfs 的覆盖层（APK 公钥、默认值、源地址模板）
 docs/                固件、软件源、包清单说明
 ```
