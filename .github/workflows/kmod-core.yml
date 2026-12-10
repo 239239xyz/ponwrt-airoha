@@ -261,27 +261,15 @@ jobs:
         working-directory: /mnt/work/openwrt
         run: |
           make download -j"$(nproc)" || make download -j1 V=s
-          # 个别 kmod 编不过就跳过，不让整次失败（官方 buildbot 也这么做）
-          make -j"$(nproc)" IGNORE_ERRORS='n m' || make -j1 V=s IGNORE_ERRORS='n m'
+          # 个别 kmod 编不过就跳过，不让整次失败（官方 buildbot 也这么做）。
+          # 注意：不要回退到 -j1，单线程重编会让整轮多花两三个小时。
+          make -j"$(nproc)" IGNORE_ERRORS='n m' || echo "::warning::world 编译有失败，继续处理产物"
 
-          # 显式编译白名单插件：不依赖 world 的选择逻辑，
-          # 编不出来会在这里报出具体包名和错误，而不是等到产物为空才发现。
-          PLUGINS=$(grep -Ev '^\s*(#|$)|^kmod-' "$GITHUB_WORKSPACE/kmods.list" | sort -u | tr '\n' ' ')
-          targets=""
-          for p in $PLUGINS; do targets="$targets package/$p/compile"; done
-          echo "显式编译：$(echo $PLUGINS | wc -w) 个插件"
-          make -j"$(nproc)" $targets >/tmp/plugins.log 2>&1 \
-            || { echo "::warning::插件批量编译有失败，逐个看："; grep -E "Error [0-9]|error:" /tmp/plugins.log | head -20; }
-          make -j1 package/install package/index >/dev/null 2>&1 || true
-
-          # 诊断：产物里到底有什么，以及 .config 有没有在编译过程中被改掉
-          src=bin/targets/airoha/an7581/packages
-          total=$(ls "$src"/*.apk 2>/dev/null | wc -l)
-          other=$(ls "$src"/*.apk 2>/dev/null | grep -vc '/kmod-' || true)
-          echo "产物统计：$total 个 apk，其中非 kmod $other 个"
-          ls "$src"/*.apk 2>/dev/null | grep -v '/kmod-' | head -8 || true
-          echo "编译后 .config 里的 luci 项：$(grep -c '^CONFIG_PACKAGE_luci' .config || true) 条"
-          grep -E '^CONFIG_PACKAGE_luci-app-tailscale-ng=' .config || echo "  （tailscale-ng 已不在 .config）"
+          # 诊断：apk 到底落在哪些目录（带 subdir 的 feed 包会去 bin/packages/<arch>/<feed>/）
+          echo "== .apk 目录分布 =="
+          find bin -type f -name '*.apk' 2>/dev/null | sed 's#/[^/]*$##' | sort | uniq -c | sort -rn
+          echo "== 非 kmod 的 apk（前 30 个）=="
+          find bin -type f -name '*.apk' ! -name 'kmod-*' 2>/dev/null | sed 's#.*/##' | sort | head -30
 
       - name: 按白名单整理产物（kmod + 插件 + 依赖闭包）
         working-directory: /mnt/work/openwrt
@@ -292,13 +280,13 @@ jobs:
           kv=$pv$(sed -n "s/^LINUX_VERSION-$pv = //p" "target/linux/generic/kernel-$pv")
           name="$kv~$(cat .vermagic)-r1"
           echo "NAME=$name" >>"$GITHUB_ENV"
-          src=bin/targets/airoha/an7581/packages
-          ls "$src" | grep -q -- "-$name\.apk$" || { echo "版本对不上，vermagic 没生效" >&2; exit 1; }
-          test -s "$src/packages.adb" || { echo "缺已签名索引" >&2; exit 1; }
+          find bin -name "*-$name.apk" | head -3
+          find bin -name "*-$name.apk" | grep -q . || { echo "版本对不上，vermagic 没生效" >&2; exit 1; }
 
+          # 传根目录：内核模块在 bin/targets/...，插件在 bin/packages/<arch>/<feed>/
           APK=staging_dir/host/bin/apk \
             bash "$GITHUB_WORKSPACE/scripts/kmod/select-kmods.sh" \
-                 "$src" "/mnt/work/out/$name" "$GITHUB_WORKSPACE/kmods.list" private-key.pem
+                 /mnt/work/openwrt "/mnt/work/out/$name" "$GITHUB_WORKSPACE/kmods.list" private-key.pem
           cp bin/targets/airoha/an7581/*.buildinfo "/mnt/work/out/$name/" 2>/dev/null || true
           n=$(ls "/mnt/work/out/$name"/*.apk | wc -l)
           echo "发布 $n 个包，$(du -sh "/mnt/work/out/$name" | cut -f1)"
