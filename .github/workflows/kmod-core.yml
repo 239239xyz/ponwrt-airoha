@@ -235,9 +235,6 @@ jobs:
 
           missing_plugin=""
           for p in $PLUGINS; do
-            # 元包/虚拟包（比如 samba4）没有独立配置符号，不该算失败
-            grep -q "^config PACKAGE_$p$" tmp/.config-package.in 2>/dev/null \
-              || { echo "::warning::$p 没有独立配置符号（元包/虚拟包），跳过"; continue; }
             grep -qx "CONFIG_PACKAGE_$p=y" .config || missing_plugin="$missing_plugin $p"
           done
           if [ -n "$missing_plugin" ]; then
