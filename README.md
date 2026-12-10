@@ -52,7 +52,7 @@ apk add kmod-tun
 
 ## 设备支持
 
-AN7581 平台**全设备**参与构建（13 个变体，见 `configs/devices/an7581.config`），
+AN7581 平台**全设备**参与构建（16 个变体，见 `configs/devices/an7581.config`），
 AN7583 沿用上游默认（Nokia XG-040G-MF 两个变体）。
 
 所有设备**共用同一套 kmod**：vermagic 只与内核源码和板级补丁有关，与选了哪些设备无关。
