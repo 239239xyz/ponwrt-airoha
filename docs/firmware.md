@@ -29,8 +29,8 @@
 | `znxt_zn504xg-d` | ZNXT |
 | `znxt_zn515xg-d` | ZNXT |
 
-**AN7583（XG-040G-MF）**：当前不在构建矩阵里，`build.yml` 的 `targets` 默认只有 `an7581`。
-需要时可以手动选 `an7583` 或在 `configs/devices/an7583.config` 里写死机型。
+**AN7583（XG-040G-MF）**：`targets` 默认已包含 `an7581,an7583`，会一并编译。
+机型：`nokia_xg-040g-mf`、`nokia_xg-040g-mf-ubi`（见 `configs/devices/an7583.config`）。
 
 ## 三、镜像文件
 
