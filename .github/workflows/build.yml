@@ -17,10 +17,10 @@ on:
           - an7581,an7583
           - an7583
         default: an7581,an7583
-  # 自动构建已暂停：改配置/定时都不会自动跑，需要时手动 dispatch。
-  # 恢复：去掉下面几行的 "# " 前缀。
-  # schedule:
-  #   - cron: "17 */6 * * *"
+  # 定时检查上游：每周一 01:00（北京时间）= 周日 17:00 UTC
+  # 有更新才编，没更新直接跳过（check 阶段比对 state.json 的 tag）
+  schedule:
+    - cron: "0 17 * * 0"
   # push:
   #   branches: [main]
   #   paths:
