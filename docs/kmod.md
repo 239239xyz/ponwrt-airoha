@@ -39,18 +39,20 @@ md5( 内核 tarball 的 hash + target/linux/{airoha,generic} 全部文件内容�
 
 ## 二、发布内容
 
-发布清单是 `kmods.list`，**100 条**，按功能分组：
+发布清单是 `kmods.list`，**90 条**，按功能分组：
 
 | 组 | 数量 | 内容 |
 |---|---|---|
-| 内核模块 | 40 | 隧道/VPN、虚拟接口、nftables、USB、存储、拨号、流控 |
-| ONU 菜单 | 3 | `luci-app-onu`、中文、`luci-app-pon-status` |
-| 组网 / 远程 | 14 | Tailscale、ZeroTier、WireGuard、frpc、ttyd |
-| DNS | 12 | MosDNS、SmartDNS、AdGuardHome、DDNS |
-| 网络工具 | 10 | UPnP、WOL、natmapt、banip |
-| 共享 / 存储 / 打印 | 11 | Samba4、dufs、hd-idle、p910nd |
-| IPTV / 授权 | 6 | rtp2httpd、vlmcsd |
-| 主题 | 3 | maofan 主题 + 设置面板 + 数据包 |
+| 一、内核模块 | 39 | 隧道/VPN、虚拟接口、nftables、USB、存储、拨号、流控 |
+| 二、组网 / 远程 | 14 | Tailscale、ZeroTier、WireGuard、frpc、ttyd |
+| 三、DNS | 12 | MosDNS、SmartDNS、AdGuardHome、DDNS |
+| 四、网络工具 | 10 | UPnP、WOL、natmapt、banip |
+| 五、共享 / 存储 | 6 | Samba4、hd-idle |
+| 六、IPTV / 授权 | 6 | rtp2httpd、vlmcsd |
+| 七、主题 | 3 | maofan 主题 + 设置面板 + 数据包 |
+
+ONU 菜单（`luci-app-onu` 等）、dufs、p910nd 不在源里：前两者依赖 Rust 工具链，
+会让整轮构建多花半小时；ONU 菜单固件本来就自带。需要时把它们加回清单即可。
 
 实际发布的包会更多：脚本会**自动补齐依赖闭包**（比如 `luci-app-samba4` 会带出
 `samba4-server` 和它的库）。
