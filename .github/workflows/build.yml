@@ -17,8 +17,10 @@ on:
           - an7581,an7583
           - an7583
         default: an7581
-  schedule:
-    - cron: "17 */6 * * *"
+  # 自动构建已暂停：上游变更不会自动跑，需要时手动 dispatch。
+  # 恢复：把下面两行前面的 "# " 去掉即可。
+  # schedule:
+  #   - cron: "17 */6 * * *"
   push:
     branches: [main]
     paths:
