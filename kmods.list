@@ -125,3 +125,23 @@ wireguard-tools
 rtp2httpd
 luci-app-rtp2httpd
 luci-i18n-rtp2httpd-zh-cn
+
+# ── 打印 / 存储 / 文件服务 / NAT / 组网工具 ────────
+p910nd
+luci-app-p910nd
+luci-i18n-p910nd-zh-cn
+
+hd-idle
+luci-app-hd-idle
+luci-i18n-hd-idle-zh-cn
+
+dufs
+luci-app-dufs
+luci-i18n-dufs-zh-cn
+
+natmapt
+luci-app-natmapt
+
+luci-app-lucky
+
+luci-app-easytier
