@@ -86,11 +86,6 @@ luci-i18n-zerotier-zh-cn
 wireguard-tools
 luci-proto-wireguard
 
-# EasyTier（第三方，EasyTier 官方仓库）
-luci-app-easytier
-
-# Lucky（第三方，内网穿透 / 反向代理 / 动态 DNS 一体）
-luci-app-lucky
 
 # frpc（内网穿透客户端）
 frpc
