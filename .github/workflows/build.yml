@@ -257,7 +257,7 @@ jobs:
           path: release
           merge-multiple: true
 
-      - name: 生成校验和
+      - name: 生成校验和、manifest.json 与设备表
         working-directory: release
         run: |
           : > sha256sums
@@ -265,6 +265,47 @@ jobs:
             [ -e "$f" ] && sha256sum "$f" >> sha256sums
           done
           cat sha256sums
+          python3 - <<'PY'
+          import hashlib, json, os, re
+
+          pat = re.compile(
+              r"^ponwrt-airoha-(?P<platform>[A-Za-z0-9]+)-(?P<rest>.+?)-"
+              r"(?P<type>squashfs-sysupgrade|initramfs-recovery|initramfs-kernel|"
+              r"squashfs-factory)\.itb$")
+
+          entries = []
+          for name in sorted(os.listdir(".")):
+              if not name.endswith(".itb"):
+                  continue
+              m = pat.match(name)
+              with open(name, "rb") as fh:
+                  digest = hashlib.sha256(fh.read()).hexdigest()
+              entries.append({
+                  "file": name,
+                  "platform": m.group("platform") if m else "",
+                  "device": m.group("rest") if m else "",
+                  "type": m.group("type") if m else "",
+                  "size": os.path.getsize(name),
+                  "sha256": digest,
+              })
+
+          with open("manifest.json", "w") as fh:
+              json.dump({"version": 1, "firmware": entries}, fh, ensure_ascii=False, indent=2)
+              fh.write("\n")
+
+          rows = {}
+          for e in entries:
+              rows.setdefault((e["platform"], e["device"]), {})[e["type"]] = e["file"]
+          lines = ["| 平台 | 设备 | 升级包（sysupgrade） | 恢复包（recovery） |",
+                   "| --- | --- | --- | --- |"]
+          for (platform, device), files in sorted(rows.items()):
+              up = files.get("squashfs-sysupgrade") or "-"
+              rec = files.get("initramfs-recovery") or "-"
+              lines.append(f"| {platform} | `{device}` | `{up}` | `{rec}` |")
+          with open("firmware-table.md", "w") as fh:
+              fh.write("\n".join(lines) + "\n")
+          print(f"manifest.json: {len(entries)} 个固件")
+          PY
 
       - name: 生成发布说明
         env:
@@ -312,7 +353,14 @@ jobs:
           - 本仓库不含源码树，构建过程由 [\`${BUILD_REPO}\`](https://github.com/${BUILD_REPO}) 的工作流复现
           - 标签 \`${TAG}\` 由三个上游提交的哈希生成，同名标签已存在说明这次没有新提交
           EOF
-          cat release-notes.md
+          python3 - <<'PY'
+          notes = open("release-notes.md").read()
+          table = open("release/firmware-table.md").read()
+          block = "## 全部固件\n\n" + table + "\n"
+          notes = notes.replace("## 精简版包含", block + "## 精简版包含", 1)
+          open("release-notes.md", "w").write(notes)
+          print(notes)
+          PY
 
       - name: 创建 Release
         uses: softprops/action-gh-release@v2
@@ -323,6 +371,7 @@ jobs:
           files: |
             release/*.itb
             release/sha256sums
+            release/manifest.json
           prerelease: false
           make_latest: true
 
