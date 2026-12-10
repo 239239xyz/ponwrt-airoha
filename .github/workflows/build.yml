@@ -42,6 +42,9 @@ env:
   USERSPACE_REPO: naoki66/OpenWrt_ONU_CONFIG
   USERSPACE_REF: main
   KEEP_RELEASES: "3"
+  # kmod 源只发布 an7581 子目标的目录。an7583（XG-040G-MF）与它同属 target/linux/airoha，
+  # vermagic 完全一样，所以共用这套 kmod；等源里补了 an7583 目录再改这里。
+  KMOD_TARGET: an7581
 
 jobs:
   check:
@@ -196,7 +199,7 @@ jobs:
           kv=$pv$(sed -n "s/^LINUX_VERSION-$pv = //p" "target/linux/generic/kernel-$pv")
           name="$kv~$(cat .vermagic)-r1"
           mkdir -p files/etc/apk/repositories.d
-          echo "$CORE_URL/snapshot/targets/airoha/an7581/$name/packages.adb" \
+          echo "$CORE_URL/snapshot/targets/airoha/$KMOD_TARGET/$name/packages.adb" \
             > files/etc/apk/repositories.d/90-kmod.list
           echo "kmod 源：$name"
 
