@@ -216,24 +216,9 @@ jobs:
           done
 
           # 要进软件源的用户态插件
-          PLUGINS="tailscale luci-app-tailscale-ng
-          mosdns luci-app-mosdns
-          vlmcsd luci-app-vlmcsd
-          ttyd luci-app-ttyd
-          ddns-scripts luci-app-ddns
-          luci-app-wol
-          smartdns luci-app-smartdns
-          miniupnpd-nftables luci-app-upnp
-          frpc luci-app-frpc
-          adguardhome luci-app-adguardhome
-          banip luci-app-banip
-          luci-app-samba4
-          zerotier luci-app-zerotier
-          rtp2httpd luci-app-rtp2httpd
-          luci-proto-wireguard
-          hd-idle luci-app-hd-idle
-          natmapt luci-app-natmapt
-          luci-theme-maofan luci-app-maofan maofan-data"
+          # 插件 = 白名单里所有非 kmod 的行（单一来源，改 kmods.list 一处即可）
+          PLUGINS=$(grep -Ev '^\s*(#|$)|^kmod-' "$GITHUB_WORKSPACE/kmods.list" | sort -u | tr '\n' ' ')
+          echo "白名单插件：$(echo $PLUGINS | wc -w) 个"
           for p in $PLUGINS; do
             echo "CONFIG_PACKAGE_$p=y" >>.config
           done
