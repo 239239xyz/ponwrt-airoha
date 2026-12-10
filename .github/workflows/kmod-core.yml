@@ -187,23 +187,30 @@ jobs:
         working-directory: /mnt/work/openwrt
         run: bash "$GITHUB_WORKSPACE/scripts/fix-vermagic.sh" airoha
 
-      - name: 生成 core 配置（同名设备 + ALL_KMODS + 插件）
+      - name: 生成 core 配置（同名设备 + 白名单 kmod + 插件）
         working-directory: /mnt/work/openwrt
         run: |
           bash "$GITHUB_WORKSPACE/scripts/configure.sh" an7581
-          # 上游配置里成百上千行 kmod "is not set" 会压过 ALL_KMODS，先删掉
+          # 上游配置里成百上千行 kmod "is not set" 会压过我们的选择，先删掉
           sed -i '/^# CONFIG_PACKAGE_kmod-.* is not set$/d' .config
 
-          # 基础：全部内核模块 + 签名
           cat >>.config <<'CFG'
-          CONFIG_ALL_KMODS=y
           CONFIG_DEVEL=y
           CONFIG_SIGN_EACH_PACKAGE=y
           CONFIG_LUCI_LANG_zh_Hans=y
+          CONFIG_CCACHE=y
           CFG
 
-          # LuCI 应用依赖 luci-base（depends，不是 select），不先选上就会被 defconfig 丢掉
+          # LuCI 应用依赖 luci-base（depends，不是 select），不先选上会被 defconfig 丢掉
           for p in luci-base luci-compat ucode rpcd rpcd-mod-luci; do
+            echo "CONFIG_PACKAGE_$p=y" >>.config
+          done
+
+          # 只编白名单里的 kmod：不再用 CONFIG_ALL_KMODS 编一千多个，
+          # 反正发布的也只有这些；依赖的 kmod 会被 kconfig 自动带上。
+          KMODS=$(grep -E '^kmod-[a-z0-9-]+$' "$GITHUB_WORKSPACE/kmods.list" | sort -u | tr '\n' ' ')
+          echo "白名单 kmod：$(echo $KMODS | wc -w) 个"
+          for p in $KMODS; do
             echo "CONFIG_PACKAGE_$p=y" >>.config
           done
 
@@ -216,7 +223,7 @@ jobs:
           ddns-scripts luci-app-ddns
           luci-app-wol
           smartdns luci-app-smartdns
-          miniupnpd luci-app-upnp
+          miniupnpd-nftables luci-app-upnp
           frpc luci-app-frpc
           adguardhome luci-app-adguardhome
           banip luci-app-banip
@@ -235,21 +242,16 @@ jobs:
 
           make defconfig >/dev/null
 
-          n=$(grep -c '^CONFIG_PACKAGE_kmod-.*=[ym]$' .config || true)
-          echo "选中 kmod：$n 个"
-          [ "$n" -gt 500 ] || { echo "kmod 选得太少，ALL_KMODS 没生效" >&2; exit 1; }
-
-          # 断言：白名单里的插件必须真的被选中，否则编完也是空的
+          # 断言：白名单里的 kmod 和插件都必须真的被选中
           missing=""
-          for p in $PLUGINS; do
+          for p in $KMODS $PLUGINS; do
             grep -qx "CONFIG_PACKAGE_$p=y" .config || missing="$missing $p"
           done
           if [ -n "$missing" ]; then
             echo "::error::以下包没被 defconfig 选中：$missing"
-            echo "通常是因为缺少依赖（如 luci-base）。检查后重跑。" >&2
             exit 1
           fi
-          echo "插件选中检查：通过（$(echo $PLUGINS | wc -w) 个）"
+          echo "选中检查：通过（kmod $(echo $KMODS | wc -w) 个 + 插件 $(echo $PLUGINS | wc -w) 个）"
 
       - name: 缓存下载目录
         uses: actions/cache@v4
@@ -257,6 +259,13 @@ jobs:
           path: /mnt/work/openwrt/dl
           key: core-dl-${{ needs.check.outputs.ponwrt_sha }}
           restore-keys: core-dl-
+
+      - name: 缓存 ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ needs.check.outputs.ponwrt_sha }}
+          restore-keys: ccache-
 
       - name: 预下载 + 编译
         working-directory: /mnt/work/openwrt
