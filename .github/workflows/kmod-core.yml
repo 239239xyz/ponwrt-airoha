@@ -199,6 +199,7 @@ jobs:
           CONFIG_SIGN_EACH_PACKAGE=y
           CONFIG_LUCI_LANG_zh_Hans=y
           CONFIG_CCACHE=y
+          CONFIG_PRINTER_SUPPORT=y
           CFG
 
           # LuCI 应用依赖 luci-base（depends，不是 select），不先选上会被 defconfig 丢掉
