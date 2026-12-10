@@ -162,6 +162,11 @@ jobs:
             package/extra/luci-app-natmapt
           git -C package/extra/luci-app-natmapt checkout -q 1b023f9b968e
 
+          # maofan 主题（含设置面板与数据包），锁提交
+          git clone -q --depth 1 https://github.com/huladabang/luci-theme-maofan.git \
+            package/extra/luci-theme-maofan
+          git -C package/extra/luci-theme-maofan checkout -q 938b93a515b8
+
           echo "第三方包目录："
           find package/extra -maxdepth 2 -name Makefile -printf '  %h\n'
 
@@ -210,7 +215,8 @@ jobs:
                    p910nd luci-app-p910nd \
                    hd-idle luci-app-hd-idle \
                    dufs luci-app-dufs \
-                   natmapt luci-app-natmapt; do
+                   natmapt luci-app-natmapt \
+                   luci-theme-maofan luci-app-maofan maofan-data; do
             echo "CONFIG_PACKAGE_$p=y" >>.config
           done
           echo "CONFIG_LUCI_LANG_zh_Hans=y" >>.config
