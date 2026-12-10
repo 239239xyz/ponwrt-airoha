@@ -63,13 +63,6 @@ kmod-sched-connmark
 kmod-crypto-chacha20poly1305
 kmod-lib-crc16
 
-# ═══════════════ 二、设备专属（ONU 菜单）═══════════════
-
-# PON 管理界面：与固件精简版保持一致（photonic 状态、认证、IPTV、语音）
-luci-app-onu
-luci-i18n-onu-zh-cn
-luci-app-pon-status
-
 # ═══════════════ 三、插件 · 组网 / 远程访问 ═══════════════
 
 # Tailscale（第三方界面 + 官方二进制）
