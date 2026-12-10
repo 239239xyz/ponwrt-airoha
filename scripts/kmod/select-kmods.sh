@@ -22,6 +22,13 @@ APK=${APK:-apk}
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 rm -rf "$OUT" && mkdir -p "$OUT"
 
+# 所有相对路径先转绝对：后面会 cd 到输出目录，相对路径会失效
+abspath() { case "$1" in /*) printf '%s' "$1" ;; *) printf '%s/%s' "$(cd "$(dirname "$1")" && pwd)" "$(basename "$1")" ;; esac; }
+PKGDIR=$(abspath "$PKGDIR")
+LIST=$(abspath "$LIST")
+[ -n "$KEY" ] && KEY=$(abspath "$KEY")
+APK=$(abspath "$(command -v "$APK" || printf '%s' "$APK")")
+
 # 1) 一次 adbdump 读出全部包的依赖关系
 "$APK" adbdump "$PKGDIR/packages.adb" >"$TMP/index.txt" 2>/dev/null \
   || { echo "adbump 失败：$PKGDIR/packages.adb 解析不了" >&2; exit 1; }
