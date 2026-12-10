@@ -216,8 +216,7 @@ jobs:
           done
 
           # 要进软件源的用户态插件
-          PLUGINS="luci-app-onu luci-i18n-onu-zh-cn luci-app-pon-status
-          tailscale luci-app-tailscale-ng
+          PLUGINS="tailscale luci-app-tailscale-ng
           mosdns luci-app-mosdns
           vlmcsd luci-app-vlmcsd
           ttyd luci-app-ttyd
