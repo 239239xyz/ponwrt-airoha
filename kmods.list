@@ -122,7 +122,7 @@ luci-i18n-ddns-zh-cn
 # ═══════════════ 五、插件 · 网络工具 ═══════════════
 
 # 端口自动映射
-miniupnpd
+miniupnpd-nftables
 luci-app-upnp
 luci-i18n-upnp-zh-cn
 
