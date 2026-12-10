@@ -1,21 +1,28 @@
-# 软件源发布白名单（一行一个，# 注释）
-# 依赖闭包会自动补齐；系统包（kernel/libc/base-files…）由固件提供，脚本会强制排除。
-# 改完这份清单需要重跑一次 KMOD 软件源工作流。
+# kmod 软件源 · 发布白名单
+#
+# 一行一个包名；`#` 后面是注释。依赖闭包会自动补齐（脚本会跟随依赖），
+# 但系统包（kernel / libc / base-files / libgcc1 …）由固件提供，强制排除，
+# 索引里一旦出现就会让构建失败——这是为了避免 apk upgrade 把内核换掉。
+#
+# 改完这份清单需要重跑一次「KMOD 软件源」工作流（force）才会生效。
+# luci-i18n-* 是中文翻译包，固件里没有对应语言时可以先不装。
 
-# ── 内核模块：隧道 / VPN ───────────────────────────
+# ═══════════════ 一、内核模块 ═══════════════
+
+# ── 隧道 / VPN ────────────────────────────────────
 kmod-tun
 kmod-wireguard
 kmod-gre
 kmod-bonding
 
-# ── 内核模块：虚拟接口 ─────────────────────────────
+# ── 虚拟接口 / 桥接 ───────────────────────────────
 kmod-veth
 kmod-macvlan
 kmod-ifb
 kmod-dummy
 kmod-br-netfilter
 
-# ── 内核模块：防火墙 / 透明代理 ────────────────────
+# ── 防火墙 / 透明代理（纯 nftables 环境）──────────
 kmod-nft-core
 kmod-nft-nat
 kmod-nft-tproxy
@@ -28,120 +35,149 @@ kmod-ipt-nat
 kmod-ipt-ipset
 kmod-ip6tables
 
-# ── 内核模块：USB / 存储 ───────────────────────────
+# ── USB 网卡 / 串口 / 打印机 ───────────────────────
 kmod-usb-net-rtl8152
 kmod-usb-net-cdc-ether
 kmod-usb-net-asix
 kmod-usb-serial-option
 kmod-usb-serial-ch341
 kmod-usb-printer
+
+# ── 存储 / 文件系统 ───────────────────────────────
 kmod-usb-storage
 kmod-fs-ext4
 kmod-fs-vfat
 kmod-fs-exfat
 kmod-nls-utf8
 
-# ── 内核模块：拨号 / 流控 / 加密 ───────────────────
+# ── 拨号（PPPoE / L2TP）───────────────────────────
 kmod-ppp
 kmod-ppp-synctty
 kmod-pppoe
 kmod-pppol2tp
+
+# ── 流量整形 / 加密算法 ───────────────────────────
 kmod-sched-core
 kmod-sched-cake
 kmod-sched-connmark
 kmod-crypto-chacha20poly1305
 kmod-lib-crc16
 
-# ── 插件：Tailscale（第三方界面 + 官方二进制）──────
-tailscale
-luci-app-tailscale-ng
-luci-i18n-tailscale-ng-zh-cn
+# ═══════════════ 二、设备专属（ONU 菜单）═══════════════
 
-# ── 插件：MosDNS（DNS 分流/缓存）──────────────────
-mosdns
-luci-app-mosdns
-luci-i18n-mosdns-zh-cn
-
-# ── 插件：KMS（vlmcsd）───────────────────────────
-vlmcsd
-luci-app-vlmcsd
-luci-i18n-vlmcsd-zh-cn
-
-# ── ONU 菜单（PON 管理界面，与固件精简版一致）──────
+# PON 管理界面：与固件精简版保持一致（photonic 状态、认证、IPTV、语音）
 luci-app-onu
 luci-i18n-onu-zh-cn
 luci-app-pon-status
 
-# ── 插件：第一档常用工具 ──────────────────────────
-ttyd
-luci-app-ttyd
-luci-i18n-ttyd-zh-cn
+# ═══════════════ 三、插件 · 组网 / 远程访问 ═══════════════
 
-ddns-scripts
-luci-app-ddns
-luci-i18n-ddns-zh-cn
+# Tailscale（第三方界面 + 官方二进制）
+tailscale
+luci-app-tailscale-ng
+luci-i18n-tailscale-ng-zh-cn
 
-luci-app-wol
-luci-i18n-wol-zh-cn
-
-smartdns
-luci-app-smartdns
-luci-i18n-smartdns-zh-cn
-
-miniupnpd
-luci-app-upnp
-luci-i18n-upnp-zh-cn
-
-frpc
-luci-app-frpc
-luci-i18n-frpc-zh-cn
-
-# ── 上网管控（本机无 WiFi，不含 wifischedule/wifihistory）──
-adguardhome
-luci-app-adguardhome
-luci-i18n-adguardhome-zh-cn
-
-
-
-banip
-luci-app-banip
-luci-i18n-banip-zh-cn
-
-# ── 共享 / 打印 / VPN / 组网 / IPTV ────────────────
-samba4
-luci-app-samba4
-luci-i18n-samba4-zh-cn
-
-cups
-luci-app-cupsd
-
+# ZeroTier
 zerotier
 luci-app-zerotier
 luci-i18n-zerotier-zh-cn
 
-luci-proto-wireguard
+# WireGuard（配置界面是协议插件；kmod-wireguard 在上面的内核模块里）
 wireguard-tools
+luci-proto-wireguard
 
-rtp2httpd
-luci-app-rtp2httpd
-luci-i18n-rtp2httpd-zh-cn
+# EasyTier（第三方，EasyTier 官方仓库）
+luci-app-easytier
 
-# ── 打印 / 存储 / 文件服务 / NAT / 组网工具 ────────
-p910nd
-luci-app-p910nd
-luci-i18n-p910nd-zh-cn
+# Lucky（第三方，内网穿透 / 反向代理 / 动态 DNS 一体）
+luci-app-lucky
 
-hd-idle
-luci-app-hd-idle
-luci-i18n-hd-idle-zh-cn
+# frpc（内网穿透客户端）
+frpc
+luci-app-frpc
+luci-i18n-frpc-zh-cn
 
+# ttyd（网页终端）
+ttyd
+luci-app-ttyd
+luci-i18n-ttyd-zh-cn
+
+# ═══════════════ 四、插件 · DNS ═══════════════
+
+# MosDNS（DNS 分流/缓存；用第三方 5.3.4，已替换 feed 里的同名 5.3.3）
+mosdns
+luci-app-mosdns
+luci-i18n-mosdns-zh-cn
+
+# SmartDNS（国内 DNS 优选）
+smartdns
+luci-app-smartdns
+luci-i18n-smartdns-zh-cn
+
+# AdGuardHome（DNS 过滤，支持按客户端策略）
+adguardhome
+luci-app-adguardhome
+luci-i18n-adguardhome-zh-cn
+
+# 动态 DNS
+ddns-scripts
+luci-app-ddns
+luci-i18n-ddns-zh-cn
+
+# ═══════════════ 五、插件 · 网络工具 ═══════════════
+
+# 端口自动映射
+miniupnpd
+luci-app-upnp
+luci-i18n-upnp-zh-cn
+
+# 网络唤醒
+luci-app-wol
+luci-i18n-wol-zh-cn
+
+# NAT 端口映射管理（第三方 muink）
+natmapt
+luci-app-natmapt
+
+# IP / 域名黑名单（nftables）
+banip
+luci-app-banip
+luci-i18n-banip-zh-cn
+
+# ═══════════════ 六、插件 · 共享 / 存储 / 打印 ═══════════════
+
+# SMB 共享
+samba4
+luci-app-samba4
+luci-i18n-samba4-zh-cn
+
+# 文件服务（Rust 写的轻量 HTTP 文件服务器）
 dufs
 luci-app-dufs
 luci-i18n-dufs-zh-cn
 
-natmapt
-luci-app-natmapt
+# 硬盘休眠
+hd-idle
+luci-app-hd-idle
+luci-i18n-hd-idle-zh-cn
 
-luci-app-lucky
+# 打印服务（CUPS，第三方前端 + cups 2.3.3op2）
+cups
+luci-app-cupsd
 
-luci-app-easytier
+# 打印服务（p910nd，轻量，适合单打印机）
+p910nd
+luci-app-p910nd
+luci-i18n-p910nd-zh-cn
+
+# ═══════════════ 七、插件 · IPTV / 授权 ═══════════════
+
+# 组播转 HTTP（给机顶盒/局域网播放器用）
+rtp2httpd
+luci-app-rtp2httpd
+luci-i18n-rtp2httpd-zh-cn
+
+# KMS 激活服务
+vlmcsd
+luci-app-vlmcsd
+luci-i18n-vlmcsd-zh-cn
