@@ -161,10 +161,6 @@ hd-idle
 luci-app-hd-idle
 luci-i18n-hd-idle-zh-cn
 
-# 打印服务（CUPS，第三方前端 + cups 2.3.3op2）
-cups
-luci-app-cupsd
-
 # 打印服务（p910nd，轻量，适合单打印机）
 p910nd
 luci-app-p910nd
