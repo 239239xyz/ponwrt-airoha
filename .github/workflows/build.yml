@@ -16,7 +16,7 @@ on:
           - an7581
           - an7581,an7583
           - an7583
-        default: an7581,an7583
+        default: an7581
   schedule:
     - cron: "17 */6 * * *"
   push:
