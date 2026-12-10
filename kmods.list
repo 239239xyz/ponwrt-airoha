@@ -134,7 +134,6 @@ luci-i18n-banip-zh-cn
 # ═══════════════ 五、插件 · 共享 / 存储 ═══════════════
 
 # SMB 共享
-samba4
 luci-app-samba4
 luci-i18n-samba4-zh-cn
 
