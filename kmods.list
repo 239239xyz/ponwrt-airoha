@@ -172,3 +172,10 @@ luci-i18n-rtp2httpd-zh-cn
 vlmcsd
 luci-app-vlmcsd
 luci-i18n-vlmcsd-zh-cn
+
+# ═══════════════ 八、主题 ═══════════════
+
+# maofan 主题（第三方，含设置面板与数据包）
+luci-theme-maofan
+luci-app-maofan
+maofan-data
