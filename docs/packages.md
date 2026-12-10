@@ -25,7 +25,7 @@
 - Tailscale / ZeroTier / WireGuard / EasyTier / frpc / ttyd
 - MosDNS / SmartDNS / AdGuardHome / DDNS
 - UPnP / WOL / natmapt / banip
-- Samba4 / dufs / hd-idle / p910nd
+- Samba4 / hd-idle
 - rtp2httpd / vlmcsd
 - maofan 主题
 
