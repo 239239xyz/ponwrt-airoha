@@ -231,7 +231,6 @@ jobs:
           zerotier luci-app-zerotier
           rtp2httpd luci-app-rtp2httpd
           luci-proto-wireguard
-          p910nd luci-app-p910nd
           hd-idle luci-app-hd-idle
           natmapt luci-app-natmapt
           luci-theme-maofan luci-app-maofan maofan-data"
