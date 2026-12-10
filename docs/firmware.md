@@ -22,6 +22,9 @@
 | `fiberhome_hg5585f-ct` / `-ct-usb-sfp` | 烽火 |
 | `fiberhome_hg5585f-cu` / `-cu-usb-sfp` | 烽火 |
 | `gemtek_xg2010g` | Gemtek |
+| `gemtek_w1700k-ubi` | Gemtek |
+| `quantum_q1000k-ubi` | Quantum |
+| `nokia_valyrian` | Nokia |
 | `unionman_ung00a` | Unionman |
 | `znxt_zn504xg-d` | ZNXT |
 | `znxt_zn515xg-d` | ZNXT |
