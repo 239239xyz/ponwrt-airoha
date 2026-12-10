@@ -11,10 +11,10 @@ on:
         description: 忽略「标签已存在」，强制重编
         type: boolean
         default: false
-  # 自动构建已暂停：上游变更不会自动跑，需要时手动 dispatch。
-  # 恢复：把下面两行前面的 "# " 去掉即可。
-  # schedule:
-  #   - cron: "47 */6 * * *"
+  # 定时：每周一 00:30（北京时间）= 周日 16:30 UTC，跑在固件构建（01:00）之前，
+  # 这样固件编新内核时，源里已经有同版本的 kmod。上游没变会自动跳过。
+  schedule:
+    - cron: "30 16 * * 0"
 
 permissions:
   contents: read
