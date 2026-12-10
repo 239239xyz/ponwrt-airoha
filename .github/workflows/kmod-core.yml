@@ -190,7 +190,8 @@ jobs:
       - name: 生成 core 配置（同名设备 + 白名单 kmod + 插件）
         working-directory: /mnt/work/openwrt
         run: |
-          bash "$GITHUB_WORKSPACE/scripts/configure.sh" an7581
+          # SKIP_CUSTOM：不带固件的 ONU/主题覆盖层（那些会拉进 Rust 工具链，白等半小时）
+          SKIP_CUSTOM=1 bash "$GITHUB_WORKSPACE/scripts/configure.sh" an7581
           # 上游配置里成百上千行 kmod "is not set" 会压过我们的选择，先删掉
           sed -i '/^# CONFIG_PACKAGE_kmod-.* is not set$/d' .config
 
