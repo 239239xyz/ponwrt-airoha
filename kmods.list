@@ -41,7 +41,6 @@ kmod-usb-net-cdc-ether
 kmod-usb-net-asix
 kmod-usb-serial-option
 kmod-usb-serial-ch341
-kmod-usb-printer
 
 # ── 存储 / 文件系统 ───────────────────────────────
 kmod-usb-storage
@@ -145,11 +144,6 @@ luci-i18n-samba4-zh-cn
 hd-idle
 luci-app-hd-idle
 luci-i18n-hd-idle-zh-cn
-
-# 打印服务（p910nd，轻量，适合单打印机）
-p910nd
-luci-app-p910nd
-luci-i18n-p910nd-zh-cn
 
 # ═══════════════ 七、插件 · IPTV / 授权 ═══════════════
 
