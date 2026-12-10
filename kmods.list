@@ -62,7 +62,7 @@ kmod-sched-connmark
 kmod-crypto-chacha20poly1305
 kmod-lib-crc16
 
-# ═══════════════ 三、插件 · 组网 / 远程访问 ═══════════════
+# ═══════════════ 二、插件 · 组网 / 远程访问 ═══════════════
 
 # Tailscale（第三方界面 + 官方二进制）
 tailscale
@@ -89,7 +89,7 @@ ttyd
 luci-app-ttyd
 luci-i18n-ttyd-zh-cn
 
-# ═══════════════ 四、插件 · DNS ═══════════════
+# ═══════════════ 三、插件 · DNS ═══════════════
 
 # MosDNS（DNS 分流/缓存；用第三方 5.3.4，已替换 feed 里的同名 5.3.3）
 mosdns
@@ -111,7 +111,7 @@ ddns-scripts
 luci-app-ddns
 luci-i18n-ddns-zh-cn
 
-# ═══════════════ 五、插件 · 网络工具 ═══════════════
+# ═══════════════ 四、插件 · 网络工具 ═══════════════
 
 # 端口自动映射
 miniupnpd-nftables
@@ -131,21 +131,20 @@ banip
 luci-app-banip
 luci-i18n-banip-zh-cn
 
-# ═══════════════ 六、插件 · 共享 / 存储 / 打印 ═══════════════
+# ═══════════════ 五、插件 · 共享 / 存储 ═══════════════
 
 # SMB 共享
 samba4
 luci-app-samba4
 luci-i18n-samba4-zh-cn
 
-# 文件服务（Rust 写的轻量 HTTP 文件服务器）
 
 # 硬盘休眠
 hd-idle
 luci-app-hd-idle
 luci-i18n-hd-idle-zh-cn
 
-# ═══════════════ 七、插件 · IPTV / 授权 ═══════════════
+# ═══════════════ 六、插件 · IPTV / 授权 ═══════════════
 
 # 组播转 HTTP（给机顶盒/局域网播放器用）
 rtp2httpd
@@ -157,7 +156,7 @@ vlmcsd
 luci-app-vlmcsd
 luci-i18n-vlmcsd-zh-cn
 
-# ═══════════════ 八、主题 ═══════════════
+# ═══════════════ 七、主题 ═══════════════
 
 # maofan 主题（第三方，含设置面板与数据包）
 luci-theme-maofan
