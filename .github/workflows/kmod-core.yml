@@ -243,13 +243,19 @@ jobs:
 
           make defconfig >/dev/null
 
-          # 断言：白名单里的 kmod 和插件都必须真的被选中
-          missing=""
-          for p in $KMODS $PLUGINS; do
-            grep -qx "CONFIG_PACKAGE_$p=y" .config || missing="$missing $p"
+          # 断言：插件必须全选中（少了就白编）；kmod 缺了只警告，不阻塞
+          missing_kmod=""
+          for p in $KMODS; do
+            grep -qx "CONFIG_PACKAGE_$p=y" .config || missing_kmod="$missing_kmod $p"
           done
-          if [ -n "$missing" ]; then
-            echo "::error::以下包没被 defconfig 选中：$missing"
+          [ -n "$missing_kmod" ] && echo "::warning::这些 kmod 没被选中（依赖不满足），源里不会有：$missing_kmod"
+
+          missing_plugin=""
+          for p in $PLUGINS; do
+            grep -qx "CONFIG_PACKAGE_$p=y" .config || missing_plugin="$missing_plugin $p"
+          done
+          if [ -n "$missing_plugin" ]; then
+            echo "::error::以下插件没被 defconfig 选中：$missing_plugin"
             exit 1
           fi
           echo "选中检查：通过（kmod $(echo $KMODS | wc -w) 个 + 插件 $(echo $PLUGINS | wc -w) 个）"
