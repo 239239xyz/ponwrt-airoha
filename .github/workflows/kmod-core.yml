@@ -233,7 +233,6 @@ jobs:
           luci-proto-wireguard
           p910nd luci-app-p910nd
           hd-idle luci-app-hd-idle
-          dufs luci-app-dufs
           natmapt luci-app-natmapt
           luci-theme-maofan luci-app-maofan maofan-data"
           for p in $PLUGINS; do
