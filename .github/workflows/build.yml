@@ -16,19 +16,15 @@ on:
           - an7581
           - an7581,an7583
           - an7583
-        default: an7581
-  # 自动构建已暂停：上游变更不会自动跑，需要时手动 dispatch。
-  # 恢复：把下面两行前面的 "# " 去掉即可。
-  # schedule:
-  #   - cron: "17 */6 * * *"
-  # 推送自动构建也一并暂停：改配置后不会自动编，需要时手动 dispatch。
-  # 恢复：去掉下面几行的 "# " 前缀。
-  # push:
-  #   branches: [main]
-  #   paths:
-  #     - ".github/workflows/**"
-  #     - "scripts/**"
-  #     - "configs/**"
+        default: an7581,an7583
+  schedule:
+    - cron: "17 */6 * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "scripts/**"
+      - "configs/**"
 
 permissions:
   contents: write
