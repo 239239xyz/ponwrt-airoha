@@ -161,6 +161,22 @@ jobs:
           # 官方 feed 的 cups 与第三方同名（2.3.3 vs 2.3.3op2），用第三方的
           ./scripts/feeds uninstall cups >/dev/null 2>&1 || true
           rm -rf feeds/packages/utils/cups package/feeds/packages/cups
+
+          # natmapt / lucky / easytier：官方 feed 没有，从各自仓库拉（锁定提交）
+          git clone -q --depth 1 https://github.com/muink/openwrt-natmapt.git \
+            package/extra/openwrt-natmapt
+          git -C package/extra/openwrt-natmapt checkout -q ea551ff76cd7
+          git clone -q --depth 1 https://github.com/muink/luci-app-natmapt.git \
+            package/extra/luci-app-natmapt
+          git -C package/extra/luci-app-natmapt checkout -q 1b023f9b968e
+
+          git clone -q --depth 1 https://github.com/sirpdboy/luci-app-lucky.git \
+            package/extra/luci-app-lucky
+          git -C package/extra/luci-app-lucky checkout -q 31f068051de9
+
+          git clone -q --depth 1 https://github.com/EasyTier/luci-app-easytier.git \
+            package/extra/luci-app-easytier
+          git -C package/extra/luci-app-easytier checkout -q 9c51d3f8d2bf
           echo "第三方包目录："
           find package/extra -maxdepth 2 -name Makefile -printf '  %h\n'
 
@@ -206,7 +222,13 @@ jobs:
                    zerotier luci-app-zerotier \
                    rtp2httpd luci-app-rtp2httpd \
                    luci-proto-wireguard \
-                   luci-app-cupsd; do
+                   luci-app-cupsd \
+                   p910nd luci-app-p910nd \
+                   hd-idle luci-app-hd-idle \
+                   dufs luci-app-dufs \
+                   natmapt luci-app-natmapt \
+                   luci-app-lucky \
+                   luci-app-easytier; do
             echo "CONFIG_PACKAGE_$p=y" >>.config
           done
           echo "CONFIG_LUCI_LANG_zh_Hans=y" >>.config
