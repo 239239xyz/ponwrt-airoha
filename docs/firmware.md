@@ -10,17 +10,16 @@
 
 ## 二、支持设备
 
-**AN7581（全编）**
+**AN7581（13 台，不含 `-usb-sfp` 变体）**
 
 | 设备 | 备注 |
 |---|---|
 | `nokia_xg-040g-md-ubi` | 本项目主要验证机型 |
-| `nokia_xg-040g-md-ubi-usb-sfp` | 同上，带 USB/SFP |
 | `nokia_xg-040g-tf-ubi` | 同芯片不同变体 |
 | `fiberhome_an4475-g2` | 烽火 |
 | `fiberhome_hg5382a` | 烽火 |
-| `fiberhome_hg5585f-ct` / `-ct-usb-sfp` | 烽火 |
-| `fiberhome_hg5585f-cu` / `-cu-usb-sfp` | 烽火 |
+| `fiberhome_hg5585f-ct` | 烽火 |
+| `fiberhome_hg5585f-cu` | 烽火 |
 | `gemtek_xg2010g` | Gemtek |
 | `gemtek_w1700k-ubi` | Gemtek |
 | `quantum_q1000k-ubi` | Quantum |
