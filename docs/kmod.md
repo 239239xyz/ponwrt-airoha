@@ -93,14 +93,25 @@ scripts/index.py     生成首页与版本页
 
 ## 五、第三方包
 
-官方 feed 里没有的三个来源（都锁了提交，不会跟着上游 main 跑）：
+官方 feed 里没有的四个来源，构建时**拉各自默认分支的最新提交**（不锁版本）：
 
-| 包 | 来源 | 锁定 |
-|---|---|---|
-| `luci-app-tailscale-ng` | `vad-b/luci-app-tailscale-ng` | `v0.1.3` |
-| `luci-app-mosdns` + `mosdns` | `sbwml/luci-app-mosdns` | `v5.3.4-r15` |
-| `natmapt` + `luci-app-natmapt` | `muink/openwrt-natmapt`、`muink/luci-app-natmapt` | `ea551ff7` / `1b023f9b` |
-| `luci-theme-maofan` 等 | `huladabang/luci-theme-maofan` | `938b93a5` |
+| 包 | 来源 |
+|---|---|
+| `luci-app-tailscale-ng` | `vad-b/luci-app-tailscale-ng` |
+| `luci-app-mosdns` + `mosdns` | `sbwml/luci-app-mosdns` |
+| `natmapt` + `luci-app-natmapt` | `muink/openwrt-natmapt`、`muink/luci-app-natmapt` |
+| `luci-theme-maofan` 等 | `huladabang/luci-theme-maofan` |
+
+**什么时候会升级它们**：只在上游三个仓库（ponwrt / pon-drivers / pon-userspace）有更新、
+触发重建时才拉最新。第三方插件自己更新**不会**触发重建——源永远跟固件同步发版。
+想立刻升级，就手动跑一次 `KMOD 软件源` 并勾 force。
+
+构建日志里会打印实际拉到的提交：
+
+```
+  luci-app-tailscale-ng                      8dd21114
+  luci-app-mosdns                            a8a6caff
+```
 
 `mosdns` 有个坑：官方 feed 里是 5.3.3，与第三方的 5.3.4 同名会重复定义，构建时会把
 feed 的那份删掉。
