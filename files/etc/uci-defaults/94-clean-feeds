@@ -10,7 +10,7 @@ f=/etc/apk/repositories.d/distfeeds.list
 [ -f "$f" ] || exit 0
 
 sed -i -E \
-  's|^(https://downloads\.immortalwrt\.org/snapshots/packages/[^/]+/(pon_drivers|pon_userspace|video)/packages\.adb)$|# \1|' \
+  's@^(https://downloads\.immortalwrt\.org/snapshots/packages/[^/]+/(pon_drivers|pon_userspace|video)/packages\.adb)$@# \1@' \
   "$f"
 
 exit 0
