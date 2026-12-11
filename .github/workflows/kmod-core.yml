@@ -11,10 +11,11 @@ on:
         description: 忽略「标签已存在」，强制重编
         type: boolean
         default: false
-  # 定时：每周一 00:30（北京时间）= 周日 16:30 UTC，跑在固件构建（01:00）之前，
-  # 这样固件编新内核时，源里已经有同版本的 kmod。上游没变会自动跳过。
-  schedule:
-    - cron: "30 16 * * 0"
+  # 只由固件构建触发：PonWrt 云编译成功后才更新源。
+  # 没有定时任务——固件不更新，源就不动。
+  workflow_run:
+    workflows: ["PonWrt 云编译"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -38,6 +39,10 @@ jobs:
   check:
     name: 检查上游
     runs-on: ubuntu-24.04
+    # 手动触发照跑；由固件构建触发时，只有固件成功才继续
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
     outputs:
       build: ${{ steps.cmp.outputs.build }}
       tag: ${{ steps.check.outputs.tag }}
@@ -46,6 +51,8 @@ jobs:
       userspace_sha: ${{ steps.check.outputs.userspace_sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: 取上游三个提交
         id: check
@@ -80,6 +87,8 @@ jobs:
     steps:
       - name: 检出本仓库
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: 清理磁盘
         run: |
