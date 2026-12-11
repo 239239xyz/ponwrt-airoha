@@ -102,9 +102,9 @@ scripts/index.py     生成首页与版本页
 | `natmapt` + `luci-app-natmapt` | `muink/openwrt-natmapt`、`muink/luci-app-natmapt` |
 | `luci-theme-maofan` 等 | `huladabang/luci-theme-maofan` |
 
-**什么时候会升级它们**：只在上游三个仓库（ponwrt / pon-drivers / pon-userspace）有更新、
-触发重建时才拉最新。第三方插件自己更新**不会**触发重建——源永远跟固件同步发版。
-想立刻升级，就手动跑一次 `KMOD 软件源` 并勾 force。
+**什么时候会升级它们**：只在 **PonWrt 云编译成功之后**才更新（`workflow_run` 触发），
+这时会拉第三方的最新版。源没有独立定时任务——固件不更新，源就不动。
+第三方插件自己更新**不会**触发任何构建。想立刻升级，手动跑一次 `KMOD 软件源` 并勾 force。
 
 构建日志里会打印实际拉到的提交：
 
