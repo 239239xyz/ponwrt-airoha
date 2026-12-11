@@ -1,0 +1,16 @@
+#!/bin/sh
+# 去掉公开镜像上不存在的 feed（404），避免每次 apk update 刷一堆警告。
+#
+# 这三个 feed 由上游 ponwrt 的 feeds.conf 定义，构建时本地存在，
+# 但 downloads.immortalwrt.org 上并没有发布，运行时会 404。
+# 相关的包（luci-app-onu / airoha-ponctl / kmod-airoha-xpon 等）已经编进固件，
+# 删掉这些源不影响使用。
+
+f=/etc/apk/repositories.d/distfeeds.list
+[ -f "$f" ] || exit 0
+
+sed -i -E \
+  's|^(https://downloads\.immortalwrt\.org/snapshots/packages/[^/]+/(pon_drivers|pon_userspace|video)/packages\.adb)$|# \1|' \
+  "$f"
+
+exit 0
