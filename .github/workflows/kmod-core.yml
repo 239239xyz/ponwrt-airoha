@@ -143,34 +143,35 @@ jobs:
           pin pon_drivers "$DRIVERS_SHA"
           pin pon_userspace "$USERSPACE_SHA"
 
-      - name: 拉取第三方插件源码（锁定版本）
+      - name: 拉取第三方插件源码（跟随最新）
         working-directory: /mnt/work/openwrt
         run: |
           set -e
           mkdir -p package/extra
-          git clone -q --depth 1 --branch v0.1.3 \
+          # 跟随各自默认分支最新提交（不锁版本），任何更新都会在下次构建生效
+          git clone -q --depth 1 \
             https://github.com/vad-b/luci-app-tailscale-ng.git package/extra/luci-app-tailscale-ng
-          git clone -q --depth 1 --branch v5.3.4-r15 \
+          git clone -q --depth 1 \
             https://github.com/sbwml/luci-app-mosdns.git package/extra/luci-app-mosdns
           # 官方 feed 里也有 mosdns（5.3.3），与第三方 5.3.4 同名会重复定义
           ./scripts/feeds uninstall mosdns >/dev/null 2>&1 || true
           rm -rf feeds/packages/net/mosdns package/feeds/packages/mosdns
 
-          # natmapt：官方 feed 没有，从 muink 的两个仓库拉（锁定提交）
+          # natmapt：官方 feed 没有，从 muink 的两个仓库拉（跟随最新）
           git clone -q --depth 1 https://github.com/muink/openwrt-natmapt.git \
             package/extra/openwrt-natmapt
-          git -C package/extra/openwrt-natmapt checkout -q ea551ff76cd7
           git clone -q --depth 1 https://github.com/muink/luci-app-natmapt.git \
             package/extra/luci-app-natmapt
-          git -C package/extra/luci-app-natmapt checkout -q 1b023f9b968e
 
-          # maofan 主题（含设置面板与数据包），锁提交
+          # maofan 主题（含设置面板与数据包），跟随最新
           git clone -q --depth 1 https://github.com/huladabang/luci-theme-maofan.git \
             package/extra/luci-theme-maofan
-          git -C package/extra/luci-theme-maofan checkout -q 938b93a515b8
 
-          echo "第三方包目录："
+          echo "第三方包目录与版本："
           find package/extra -maxdepth 2 -name Makefile -printf '  %h\n'
+          for d in package/extra/*/; do
+            [ -d "$d/.git" ] && printf '  %-42s %s\n' "$(basename "$d")" "$(git -C "$d" rev-parse --short HEAD)"
+          done
 
       - name: 载入 APK 签名密钥
         working-directory: /mnt/work/openwrt
