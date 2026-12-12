@@ -271,6 +271,63 @@ jobs:
           done
           cat sha256sums
 
+      - name: 生成 manifest.json
+        working-directory: release
+        run: |
+          python3 - <<'MANIFEST'
+          import glob
+          import hashlib
+          import json
+          import os
+          import re
+          import time
+
+          PAT = re.compile(
+              r"^ponwrt-airoha-(?P<target>[^-]+)-(?P<device>.+?)-"
+              r"(?P<kind>squashfs-sysupgrade|initramfs-recovery|initramfs-uImage|chainload-uboot)"
+              r"\.itb$"
+          )
+
+          rows = []
+          for path in sorted(glob.glob("*.itb")):
+              name = os.path.basename(path)
+              m = PAT.match(name)
+              if m:
+                  target, device, kind = m.group("target"), m.group("device"), m.group("kind")
+              else:
+                  target, device, kind = "", name, "other"
+
+              h = hashlib.sha256()
+              with open(path, "rb") as fh:
+                  for chunk in iter(lambda: fh.read(1 << 20), b""):
+                      h.update(chunk)
+
+              rows.append({
+                  "file": name,
+                  "target": target,
+                  "device": device,
+                  "kind": kind,
+                  "size": os.path.getsize(path),
+                  "sha256": h.hexdigest(),
+              })
+
+          manifest = {
+              "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+              "count": len(rows),
+              "images": rows,
+          }
+
+          with open("manifest.json", "w", encoding="utf-8") as fh:
+              json.dump(manifest, fh, ensure_ascii=False, indent=2)
+              fh.write("\n")
+
+          print(f"manifest.json: {len(rows)} 个镜像")
+          devices = sorted({r["device"] for r in rows if r["device"]})
+          print(f"设备数: {len(devices)}")
+          for d in devices:
+              print(f"  {d}")
+          MANIFEST
+
       - name: 生成发布说明
         env:
           TAG: ${{ needs.check.outputs.tag }}
@@ -328,6 +385,7 @@ jobs:
           files: |
             release/*.itb
             release/sha256sums
+            release/manifest.json
           prerelease: false
           make_latest: true
 
