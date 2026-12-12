@@ -11,13 +11,12 @@
 
 ## 二、支持设备
 
-**AN7581（13 台）**
+**AN7581（12 台）**
 
 | 设备 | 备注 |
 |---|---|
 | `nokia_xg-040g-md-ubi` | 本项目主要验证机型 |
 | `nokia_xg-040g-tf-ubi` | 同芯片不同变体 |
-| `nokia_valyrian` | Nokia |
 | `fiberhome_an4475-g2` | 烽火 |
 | `fiberhome_hg5382a` | 烽火 |
 | `fiberhome_hg5585f-ct` | 烽火 |
@@ -64,10 +63,7 @@ ponwrt-airoha-<平台>-<设备>-<类型>.itb
 | `squashfs-sysupgrade` | **刷这个**，U-Boot Web 恢复和 LuCI 升级都认 |
 | `initramfs-recovery` | 恢复镜像，救砖时在 U-Boot Web 恢复里用 |
 
-Release 里另有两个文件：
-
-- `sha256sums` —— 全部镜像的校验和，`sha256sum -c sha256sums`
-- `manifest.json` —— 每个镜像的平台 / 设备 / 类型 / 大小 / sha256，供脚本或工具读取
+Release 里另有 `sha256sums`，校验全部镜像：`sha256sum -c sha256sums`
 
 Release 只保留最近 3 个版本。
 
