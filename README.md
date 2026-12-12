@@ -71,10 +71,10 @@ apk add kmod-tun
 
 | 平台 | 台数 | 机型 |
 |---|---|---|
-| AN7581 | 13 | Nokia XG-040G-MD / TF、Valyrian；烽火 AN4475-g2 / HG5382a / HG5585f-ct / HG5585f-cu；Gemtek XG2010G / W1700K；Quantum Q1000K；Unionman UNG00A；ZNXT ZN504XG-D / ZN515XG-D |
+| AN7581 | 12 | Nokia XG-040G-MD / TF；烽火 AN4475-g2 / HG5382a / HG5585f-ct / HG5585f-cu；Gemtek XG2010G / W1700K；Quantum Q1000K；Unionman UNG00A；ZNXT ZN504XG-D / ZN515XG-D |
 | AN7583 | 2 | Nokia XG-040G-MF、XG-040G-MF-ubi |
 
-`-usb-sfp` 变体不编（USB3 与第二个 2.5G 口二选一的取舍，见 docs/firmware.md）。
+`-usb-sfp` 变体和 `nokia_valyrian` 不编（前者 USB3 与第二个 2.5G 口二选一，后者上游没有固件镜像）。
 
 所有设备**共用同一套 kmod**：vermagic 只与内核源码和板级补丁有关，与选了哪些设备无关。
 
