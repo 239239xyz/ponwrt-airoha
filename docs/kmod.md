@@ -12,7 +12,7 @@
 ```sh
 apk update
 apk add kmod-tun
-apk add luci-app-tailscale-ng
+apk add luci-app-tailscale-ng luci-i18n-tailscale-ng-zh-cn
 ```
 
 ## 一、为什么需要它
@@ -21,7 +21,7 @@ OpenWrt 的 kmod 在 **apk 层**被绑到精确的内核版本上：
 
 ```make
 # include/kernel.mk
-EXTRA_DEPENDS := kernel (==$(LINUX_VERSION)~$(LINUX_VERMAGIC)-r1)
+EXTRA_DEPENDS := kernel (==$(LINUX_VERSION)~$(LINUX_VERMAGIC)-r$(LINUX_RELEASE))
 ```
 
 而 `LINUX_VERMAGIC` 默认是「`.config` 里所有 `=y/=m` 排序后的 md5」——固件和 kmod
@@ -39,7 +39,7 @@ md5( 内核 tarball 的 hash + target/linux/{airoha,generic} 全部文件内容�
 
 ## 二、发布内容
 
-发布清单是 `kmods.list`，**90 条**，按功能分组：
+发布清单是 `kmods.list`，**89 条**，按功能分组：
 
 | 组 | 数量 | 内容 |
 |---|---|---|
@@ -47,15 +47,15 @@ md5( 内核 tarball 的 hash + target/linux/{airoha,generic} 全部文件内容�
 | 二、组网 / 远程 | 14 | Tailscale、ZeroTier、WireGuard、frpc、ttyd |
 | 三、DNS | 12 | MosDNS、SmartDNS、AdGuardHome、DDNS |
 | 四、网络工具 | 10 | UPnP、WOL、natmapt、banip |
-| 五、共享 / 存储 | 6 | Samba4、hd-idle |
+| 五、共享 / 存储 | 5 | Samba4、hd-idle |
 | 六、IPTV / 授权 | 6 | rtp2httpd、vlmcsd |
 | 七、主题 | 3 | maofan 主题 + 设置面板 + 数据包 |
 
-ONU 菜单（`luci-app-onu` 等）、dufs、p910nd 不在源里：前两者依赖 Rust 工具链，
-会让整轮构建多花半小时；ONU 菜单固件本来就自带。需要时把它们加回清单即可。
+实际发布的包会更多：脚本会**自动补齐依赖闭包**。当前一版发布 **205 个包**（81 个 kmod
++ 124 个插件和依赖库），共约 58 MB。
 
-实际发布的包会更多：脚本会**自动补齐依赖闭包**（比如 `luci-app-samba4` 会带出
-`samba4-server` 和它的库）。
+**没在源里的**：ONU 菜单（固件自带）、dufs、p910nd。前两个依赖 Rust 工具链，会让整轮
+构建多花半小时；需要时把它们加回 `kmods.list` 即可。
 
 **系统包强制排除**：`kernel`、`libc`、`base-files`、`libgcc1`、`libpthread`、`librt`、
 `libatomic1`、`libxtables12`、`luci-base` 等由固件提供，索引里一旦出现就构建失败——
@@ -66,8 +66,8 @@ ONU 菜单（`luci-app-onu` 等）、dufs、p910nd 不在源里：前两者依�
 ```
 snapshot/targets/airoha/an7581/<内核版本~vermagic-r1>/
 ├── packages.adb     已签名索引（apk 认这个）
-├── index.json       包名→版本
-├── index.html       包列表页（带搜索）
+├── index.json       包名 → 版本
+├── index.html       包列表页（搜索 + 分组 + 复制命令）
 ├── *.buildinfo      构建配置 / feeds 版本
 └── *.apk            包本体
 state.json           最新目录、上游提交、保留列表
@@ -77,12 +77,11 @@ scripts/index.py     生成首页与版本页
 
 | 项 | 数值 |
 |---|---|
-| 单个版本 | 约 40–50 MB（含插件） |
-| 安装后 | 约 110 MB（全部 kmod 时） |
+| 单个版本 | 约 58 MB（205 个包） |
 | 保留版本 | **最近 3 个**，第 4 个出现时自动删最旧 |
-| Pages 上限 | 1 GB / 100 GB 月流量 |
+| Pages 上限 | 1 GB 站点 / 100 GB 月流量 |
 
-保留 3 个是为了照顾“刷了上一版固件”的机器：目录名里的 `~vermagic` 必须与固件内核一致。
+保留 3 个是为了照顾「刷了上一版固件」的机器：目录名里的 `~vermagic` 必须与固件内核一致。
 
 ## 四、签名
 
@@ -90,6 +89,8 @@ scripts/index.py     生成首页与版本页
 - 公钥：`files/etc/apk/keys/kmod-core.pem`，随固件下发
 - 推送 kmod 仓库用部署密钥（secret `CORE_DEPLOY_KEY`）
 - **推送前自检**：`apk verify --keys-dir … packages.adb` 必须是 `OK`，否则构建失败、不推送
+
+> `apk verify` 的 `--keys-dir` **只认绝对路径**，传相对路径会静默返回 `UNTRUSTED signature`。
 
 ## 五、第三方包
 
@@ -113,8 +114,8 @@ scripts/index.py     生成首页与版本页
   luci-app-mosdns                            a8a6caff
 ```
 
-`mosdns` 有个坑：官方 feed 里是 5.3.3，与第三方的 5.3.4 同名会重复定义，构建时会把
-feed 的那份删掉。
+`mosdns` 有个坑：官方 feed 里是 5.3.3，与第三方的同名会重复定义，构建时会把 feed 的
+那份删掉。
 
 ## 六、怎么更新
 
@@ -123,21 +124,25 @@ feed 的那份删掉。
 `kmods.list` 是唯一来源：工作流会把它里面的 `kmod-*` 当内核模块、其余当插件，
 自动拼出 `CONFIG_PACKAGE_<包名>=y`。所以：
 
-1. 改 `kmods.list`（加一行，或整段删掉）；
-2. 跑一次 `KMOD 软件源` 工作流，勾 **force**。
+1. 改 `kmods.list`（加一行，或整段删掉）
+2. 跑一次 `KMOD 软件源`，勾 **force**
 
-如果这个包是第三方仓库的，还得在「拉取第三方插件源码」那一步补一句 `git clone`（锁定 tag/提交）。
+如果这个包是第三方仓库的，还要在「拉取第三方插件源码」那一步补一句 `git clone`
+（不锁版本，跟随默认分支最新提交）。
 
 **为什么必须勾 force**
 
-`state.json` 里记录了上次构建的标签（三个上游提交的哈希）。上游没变时 workflow 会直接跳过，
-所以要手动勾 `force` 强制重编。
+`state.json` 里记录了上次构建的标签（三个上游提交的哈希）。上游没变时 workflow 会直接
+跳过，所以要手动勾 `force` 强制重编。
 
 **构建概况**
 
-- 只编白名单（约 90 条），不再编一千多个 kmod，一轮 **40–50 分钟**；
-- 有 ccache 缓存，同一上游提交重跑会更快；
-- 自动构建（定时/推送触发）已暂停，只能手动 `Run workflow`。
+| 项 | 数值 |
+|---|---|
+| 编译范围 | 只编白名单（39 个 kmod + 50 个插件），不再编一千多个 |
+| 耗时 | 冷启动约 130 分钟；有 ccache 缓存会更快 |
+| 超时上限 | 6 小时 |
+| 触发 | 固件构建成功后自动，或手动 |
 
 **产物怎么验证**
 
@@ -152,4 +157,5 @@ feed 的那份删掉。
 | `apk add` 找不到包 | 不在白名单里，或者旧版本目录已被清理 |
 | `UNTRUSTED signature` | 固件缺 `/etc/apk/keys/kmod-core.pem`，或索引来自别的密钥 |
 | 装了插件没入口 | 缺 `luci-i18n-*` 或 `luci-compat`，看 `apk info` 确认依赖 |
-| 想装白名单外的包 | 加进 `kmods.list` 重跑；临时用也可以从 Release 的完整 tarball 里取 |
+| 想装白名单外的包 | 加进 `kmods.list` 重跑一次 |
+| 页面显示的还是旧版本 | Pages 构建排队中，等 1–2 分钟；或浏览器缓存，硬刷 |
