@@ -85,7 +85,7 @@ apk add kmod-tun
   build.yml            固件：检查上游 → 编译 15 台设备 → 发布 Release
   kmod-core.yml        软件源：编译 → 白名单筛选 → 签名 → 推 Pages
 configs/
-  devices/an7581.config   AN7581 要编哪 13 台
+  devices/an7581.config   AN7581 要编哪 12 台
   devices/an7583.config   AN7583 要编哪 2 台
   custom.config           精简版覆盖层（ONU 菜单、主题、软件包页、时区）
 kmods.list             软件源发布白名单（89 条，按功能分组）
